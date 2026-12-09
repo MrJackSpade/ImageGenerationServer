@@ -1478,7 +1478,11 @@ public static class ForgeApi
             // from the header. Deriving unconditionally makes the stored/served MIME always match the content — and it
             // is that MIME the render path reads to route a reference to the graph input for its media kind.
             string id = uploads.Add(new UploadedImage(bytes, ident.MimeType, ident.Width, ident.Height, OwnerOf(request)));
-            return Results.Ok(new { id });
+            // The media kind as a REFERENCE, decided from the bytes (an animated GIF is a video clip): the client uses it
+            // instead of guessing from the file name, so its per-kind caps and chips match what the render path will do.
+            ReferenceKind kind = ReferenceMedia.KindOf(media, bytes, ident.MimeType)
+                ?? throw new InvalidOperationException($"IdentifyUpload returned '{ident.MimeType}', which is not an image, audio or video type.");
+            return Results.Ok(new { id, kind = ReferenceKinds.Wire(kind) });
         });
 
         _ = app.MapGet(Routes.Image, async (string id, int? w, bool? still, IUploadStore uploads, IImageBlobRepository blobs,

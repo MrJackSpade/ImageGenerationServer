@@ -814,6 +814,47 @@ public sealed class WorkflowGraphTests
         Assert.True(workflow.SupportsReferenceOnly);
     }
 
+    /// <summary>An animated-image clip (a GIF, already retimed to 24 fps) is a VIDEO reference delivered as a frame batch:
+    /// LoadImage feeds ref_videos directly, and having no soundtrack it leaves its ref_video_audios slot empty, so it
+    /// consumes no &lt;Audio N&gt; label — while a real video container beside it keeps its LoadVideo decode and audio.</summary>
+    [Fact]
+    public void MiniMaxH3_ref2v_loads_an_animated_image_clip_as_frames_without_a_soundtrack()
+    {
+        WorkflowInputs inputs = new()
+        {
+            Positive = "subject_definitions: <Subject 1> moves like <Video 1>.",
+            TargetWidth = 1344,
+            TargetHeight = 768,
+            References =
+            [
+                new ReferenceInput("still.png", ReferenceKind.Image),
+                new ReferenceInput("gif-clip.png", ReferenceKind.Video) { IsFrameSequence = true },
+                new ReferenceInput("real.mp4", ReferenceKind.Video),
+            ],
+        };
+
+        using JsonDocument doc = JsonDocument.Parse(BuildJson("minimax-h3-ref2v", inputs));
+        JsonElement root = doc.RootElement;
+        JsonElement clip = root.GetProperty("70");
+        Assert.Equal("LoadImage", clip.GetProperty("class_type").GetString());
+        Assert.Equal("gif-clip.png", clip.GetProperty("inputs").GetProperty("image").GetString());
+        Assert.False(root.TryGetProperty("80", out _));
+        Assert.Equal("LoadVideo", root.GetProperty("71").GetProperty("class_type").GetString());
+        Assert.Equal("GetVideoComponents", root.GetProperty("81").GetProperty("class_type").GetString());
+
+        JsonElement encode = root.GetProperty(H3Nodes.Encode).GetProperty("inputs");
+        Assert.Equal("70", encode.GetProperty("ref_videos.ref_video_0")[0].GetString());
+        Assert.Equal(0, encode.GetProperty("ref_videos.ref_video_0")[1].GetInt32());
+        Assert.Equal("81", encode.GetProperty("ref_videos.ref_video_1")[0].GetString());
+        Assert.False(encode.TryGetProperty("ref_video_audios.ref_video_audio_0", out _));
+        Assert.Equal("81", encode.GetProperty("ref_video_audios.ref_video_audio_1")[0].GetString());
+        Assert.Equal(1, encode.GetProperty("ref_video_audios.ref_video_audio_1")[1].GetInt32());
+
+        (WorkflowCatalog catalog, WorkflowRegistry registry) = Build();
+        IWorkflow workflow = Assert.IsAssignableFrom<IWorkflow>(registry.Find(Assert.IsType<WorkflowConfiguration>(catalog.FindConfig("minimax-h3-ref2v")).WorkflowName));
+        Assert.Equal(24, workflow.ReferenceVideoFramesPerSecond);
+    }
+
     [Fact]
     public void MiniMaxH3_ref2v_refuses_a_last_frame_without_a_first_frame()
     {

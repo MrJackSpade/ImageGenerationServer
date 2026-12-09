@@ -785,12 +785,20 @@ public sealed class RenderOrchestrator : IStepProgressSink, IRenderProgressRoute
             }
         }
 
-        // Every reference's kind is intrinsic to its stored blob (content type), so a caller cannot smuggle an
+        // Every reference's kind is intrinsic to its bytes (ReferenceMedia.KindOf), so a caller cannot smuggle an
         // audio/video file into an image-only workflow by mislabelling it: the kind is read here, authoritatively, and
         // a reference the workflow doesn't accept fails the whole enqueue rather than being silently dropped downstream.
+        // The bytes are needed (not just the content type) because an animated image is a clip, not a still.
+        Dictionary<string, ReferenceKind?> referenceKinds = new(StringComparer.Ordinal);
+        foreach (string id in edits.SelectMany(e => e.ReferenceIds ?? []).Where(r => !string.IsNullOrWhiteSpace(r)).Distinct(StringComparer.Ordinal))
+        {
+            (byte[] bytes, string contentType) = await GetImageMediaAsync(id, ct);
+            referenceKinds[id] = ReferenceMedia.KindOf(_media, bytes, contentType);
+        }
+
         foreach (EditSpec e in edits)
         {
-            string? rejection = ReferenceKindRejection(e, ContentTypeOf);
+            string? rejection = ReferenceKindRejection(e, id => referenceKinds[id]);
             if (rejection is not null)
             {
                 return rejection;
@@ -798,15 +806,13 @@ public sealed class RenderOrchestrator : IStepProgressSink, IRenderProgressRoute
         }
 
         return null;
-
-        string? ContentTypeOf(string id) => _uploads.Get(id)?.ContentType ?? (stored.TryGetValue(id, out string? ct2) ? ct2 : null);
     }
 
     /// <summary>Reject the first reference on <paramref name="edit"/> whose media kind the workflow doesn't accept (an
     /// unclassifiable content type, a kind the workflow declares no allowance for, or more of a kind than its per-kind
     /// max), phrased for the user — or null when every reference is acceptable. A workflow that declares no references
     /// at all rejects any reference it is handed.</summary>
-    private string? ReferenceKindRejection(EditSpec edit, Func<string, string?> contentTypeOf)
+    private string? ReferenceKindRejection(EditSpec edit, Func<string, ReferenceKind?> kindOf)
     {
         IReadOnlyList<string> refIds = edit.ReferenceIds is { Count: > 0 } r ? [.. r.Where(x => !string.IsNullOrWhiteSpace(x))] : [];
         if (refIds.Count == 0)
@@ -823,7 +829,7 @@ public sealed class RenderOrchestrator : IStepProgressSink, IRenderProgressRoute
         Dictionary<ReferenceKind, int> seen = [];
         foreach (string id in refIds)
         {
-            ReferenceKind? kind = ReferenceKinds.Classify(contentTypeOf(id));
+            ReferenceKind? kind = kindOf(id);
             if (kind is not { } k)
             {
                 return "one of its references isn't a recognised image, audio or video file";
@@ -1175,9 +1181,9 @@ public sealed class RenderOrchestrator : IStepProgressSink, IRenderProgressRoute
                         return;
                     }
 
-                    // The reference's kind rides its stored blob's content type — the enqueue gate already rejected any
-                    // kind this workflow doesn't accept, so an unclassifiable one here is a corrupt input, not policy.
-                    if (ReferenceKinds.Classify(refMedia.ContentType) is not { } refKind)
+                    // The reference's kind is intrinsic to its bytes (an animated image is a clip) — an unclassifiable
+                    // one here is a corrupt input, not policy.
+                    if (ReferenceMedia.KindOf(_media, refMedia.Bytes, refMedia.ContentType) is not { } refKind)
                     {
                         FailSlot(slot, $"reference '{refId}' isn't a recognised image, audio or video file");
                         return;

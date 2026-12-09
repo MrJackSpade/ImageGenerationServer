@@ -117,6 +117,12 @@ public interface IWorkflow
     /// covers the request that has no primary image at all.</summary>
     bool SupportsReferenceAspectWithSource => false;
 
+    /// <summary>The frame rate this workflow reads video-reference frames at, or null when it takes no video references.
+    /// An animated-image reference (GIF/WebP/APNG) is retimed to it before upload, since the graph receives its frames
+    /// with no timing attached.</summary>
+    [AllowNullable("null = this workflow accepts no video references, so there is no reference frame rate")]
+    int? ReferenceVideoFramesPerSecond => null;
+
     /// <summary>The workflow's output-size contract, persisted with each render's measured dimensions.</summary>
     string OutputSizePolicy => Kind == WorkflowKind.Generate
         ? OutputSizePolicies.ExplicitRequested

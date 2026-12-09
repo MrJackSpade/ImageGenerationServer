@@ -36,6 +36,15 @@ public interface IMediaProcessor
     /// Cheap header scan, no decode.</summary>
     bool IsAnimatedWebp(ReadOnlySpan<byte> bytes);
 
+    /// <summary>True when the bytes are a timed multi-frame image — an animated GIF, WebP or PNG. Such an image is a clip,
+    /// not a still (see <c>ReferenceMedia.KindOf</c>). Header-level identify, no pixel decode.</summary>
+    bool IsAnimatedImage(byte[] bytes);
+
+    /// <summary>Resample an animated image to a constant <paramref name="framesPerSecond"/> by timestamp (each output
+    /// frame is the source frame on screen at that instant, so the clip keeps its real duration and speed) and encode
+    /// it as a lossless animated PNG. Throws when the bytes are not an animated image or a frame has no duration.</summary>
+    Task<byte[]> RetimeAnimatedImageAsync(byte[] animated, int framesPerSecond, CancellationToken ct);
+
     /// <summary>Transcode an animated WEBP clip to a looping-ready h264 MP4 (browsers can't play animated webp in a
     /// &lt;video&gt;). <paramref name="maxEdge"/> optionally downscales the longest side; null keeps full resolution.</summary>
     Task<byte[]> WebpToMp4Async(byte[] webp, int? maxEdge, CancellationToken ct);

@@ -481,8 +481,14 @@ public sealed class WorkflowInputs
 }
 
 /// <summary>One uploaded reference: its ComfyUI input-folder filename and the media <see cref="Kind"/> the render path
-/// derived from the stored blob's content type (never from the caller). Positional to the workflow that consumes it.</summary>
-public sealed record ReferenceInput(string Name, ReferenceKind Kind);
+/// derived from the stored bytes (never from the caller). Positional to the workflow that consumes it.</summary>
+public sealed record ReferenceInput(string Name, ReferenceKind Kind)
+{
+    /// <summary>True for a <see cref="ReferenceKind.Video"/> reference uploaded as a retimed multi-frame image (an
+    /// animated GIF/WebP/PNG clip): the graph loads it as an image batch (<c>LoadImage</c>) rather than decoding a video
+    /// container, and it carries no soundtrack.</summary>
+    public bool IsFrameSequence { get; init; }
+}
 
 /// <summary>The concrete on-disk filenames a workflow loads, resolved from a configuration's requirement-id links
 /// through the requirement registry. <c>Checkpoint</c> is the ckpt_name/unet_name; the rest are optional per shape.</summary>

@@ -42,6 +42,10 @@ internal static class H3
     /// <summary>ComfyUI's H3 node accepts 5..3600 frames on a 17n+5 cadence. 3592 is the greatest value on that
     /// cadence below the node ceiling; 362 remains the separately configured recommended/trained maximum.</summary>
     public const int MinFrames = 5;
+
+    /// <summary>The rate MiniMaxH3ReferenceToVideo reads <c>ref_videos</c> frames at ("Reference video frames at 24 fps";
+    /// the node's <c>FPS</c>). Frames carry no timing into the node, so a clip at any other rate plays at the wrong speed.</summary>
+    public const int ReferenceVideoFps = 24;
     public const int MaxFrames = 3592;
     public const int FrameStep = 17;
 
@@ -182,9 +186,9 @@ internal static class H3
         // node: image stills → ref_images, driving videos → ref_videos (as decoded frame batches), driving
         // audio → ref_audios. The '<Picture i>'/'<Video k>'/'<Audio j>' prompt tags reference them by index.
         IReadOnlyList<string> imageRefNames = [.. inputs.References.Where(r => r.Kind == ReferenceKind.Image).Select(r => r.Name)];
-        IReadOnlyList<string> videoRefNames = [.. inputs.References.Where(r => r.Kind == ReferenceKind.Video).Select(r => r.Name)];
+        IReadOnlyList<ReferenceInput> videoRefs = [.. inputs.References.Where(r => r.Kind == ReferenceKind.Video)];
         IReadOnlyList<string> audioRefNames = [.. inputs.References.Where(r => r.Kind == ReferenceKind.Audio).Select(r => r.Name)];
-        int totalReferenceFiles = imageRefNames.Count + videoRefNames.Count + audioRefNames.Count;
+        int totalReferenceFiles = imageRefNames.Count + videoRefs.Count + audioRefNames.Count;
         if (totalReferenceFiles == 0)
         {
             throw new RenderValidationException("MiniMax-H3 reference→video needs at least one reference; use the FL2VA workflow when no references are attached.");
@@ -200,9 +204,9 @@ internal static class H3
             throw new RenderValidationException($"This configuration accepts at most {refMax} reference image(s); got {imageRefNames.Count}.");
         }
 
-        if (videoRefNames.Count > MaxVideoRefs)
+        if (videoRefs.Count > MaxVideoRefs)
         {
-            throw new RenderValidationException($"MiniMax-H3 reference→video accepts at most {MaxVideoRefs} reference video(s); got {videoRefNames.Count}.");
+            throw new RenderValidationException($"MiniMax-H3 reference→video accepts at most {MaxVideoRefs} reference video(s); got {videoRefs.Count}.");
         }
 
         if (audioRefNames.Count > MaxAudioRefs)
@@ -220,16 +224,26 @@ internal static class H3
         }
 
         // Video references: the node's ref_videos input is IMAGE frames and the paired ref_video_audios is
-        // that same video's AUDIO, so each clip is decoded once (LoadVideo → GetVideoComponents) and its
-        // frames (output 0) AND soundtrack (output 1) are wired to the same-numbered slots — a video
-        // reference drives BOTH motion and its own sound.
-        List<Output<Slot.Image>> videoFrameEdges = new(videoRefNames.Count);
-        List<Output<AudioSlot>> videoAudioEdges = new(videoRefNames.Count);
-        for (int i = 0; i < videoRefNames.Count; i++)
+        // that same video's AUDIO. A video container is decoded once (LoadVideo → GetVideoComponents) and its
+        // frames (output 0) AND soundtrack (output 1) are wired to the same-numbered slots — a video reference
+        // drives BOTH motion and its own sound. An animated-image clip arrives already retimed to the node's rate
+        // as a multi-frame image, which LoadImage loads as the frame batch; it has no soundtrack, so its audio slot
+        // stays empty and it consumes no <Audio N> label.
+        List<Output<Slot.Image>> videoFrameEdges = new(videoRefs.Count);
+        List<Output<AudioSlot>?> videoAudioEdges = new(videoRefs.Count);
+        for (int i = 0; i < videoRefs.Count; i++)
         {
             string loadId = (RefVideoLoadBase + i).ToString();
+            if (videoRefs[i].IsFrameSequence)
+            {
+                g[loadId] = new LoadImage { Image = videoRefs[i].Name };
+                videoFrameEdges.Add(LoadImage.ImageOut(loadId));
+                videoAudioEdges.Add(null);
+                continue;
+            }
+
             string compId = (RefVideoCompBase + i).ToString();
-            g[loadId] = new LoadVideo { File = videoRefNames[i] };
+            g[loadId] = new LoadVideo { File = videoRefs[i].Name };
             g[compId] = new GetVideoComponents { Video = LoadVideo.VideoOut(loadId) };
             videoFrameEdges.Add(GetVideoComponents.ImagesOut(compId));
             videoAudioEdges.Add(GetVideoComponents.AudioOut(compId));

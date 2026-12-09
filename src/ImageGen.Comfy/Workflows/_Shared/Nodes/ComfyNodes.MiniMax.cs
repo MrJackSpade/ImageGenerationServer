@@ -110,13 +110,14 @@ public sealed record MiniMaxH3ReferenceToVideo : ComfyNode
 
     /// <summary>Build the flattened <c>ref_*.ref_*_{i}</c> extension-data map from the ordered reference outputs of each
     /// media family. <paramref name="videoFrames"/> and <paramref name="videoAudios"/> are index-aligned — item <c>i</c>
-    /// is one driving video's frames and its own soundtrack. Each value is the two-element <c>[nodeId, index]</c> edge
+    /// is one driving video's frames and its own soundtrack, or null when that video has none (an animated-image clip);
+    /// a null soundtrack emits no <c>ref_video_audio_{i}</c> key, which the node reads as "no soundtrack". Each value is the two-element <c>[nodeId, index]</c> edge
     /// ComfyUI expects — byte-identical to an <see cref="Output{TSlot}"/> edge, but keyed dynamically since the counts
     /// are not known at compile time.</summary>
     public static Dictionary<string, object> Refs(
         IReadOnlyList<Output<Slot.Image>> images,
         IReadOnlyList<Output<Slot.Image>> videoFrames,
-        IReadOnlyList<Output<AudioSlot>> videoAudios,
+        IReadOnlyList<Output<AudioSlot>?> videoAudios,
         IReadOnlyList<Output<AudioSlot>> audios)
     {
         Dictionary<string, object> map = new(images.Count + videoFrames.Count + videoAudios.Count + audios.Count);
@@ -132,7 +133,10 @@ public sealed record MiniMaxH3ReferenceToVideo : ComfyNode
 
         for (int i = 0; i < videoAudios.Count; i++)
         {
-            map[$"ref_video_audios.ref_video_audio_{i}"] = Edge(videoAudios[i]);
+            if (videoAudios[i] is { } soundtrack)
+            {
+                map[$"ref_video_audios.ref_video_audio_{i}"] = Edge(soundtrack);
+            }
         }
 
         for (int i = 0; i < audios.Count; i++)

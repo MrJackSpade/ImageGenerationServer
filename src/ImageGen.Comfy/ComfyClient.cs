@@ -747,6 +747,19 @@ public sealed class ComfyClient : IComfyClient
             {
                 if (r.Bytes is { Length: > 0 })
                 {
+                    if (ReferenceMedia.IsAnimatedImageClip(r.Kind, r.ContentType))
+                    {
+                        // An animated GIF/WebP/APNG clip: its frames reach the graph with no timing, so they are
+                        // resampled here to the rate the workflow reads reference frames at, and sent as a lossless
+                        // animated PNG the graph loads as a frame batch.
+                        int fps = wf.ReferenceVideoFramesPerSecond ?? throw new InvalidOperationException(
+                            $"Workflow '{wf.Name}' was handed a video reference but declares no reference frame rate.");
+                        byte[] frames = await _media.RetimeAnimatedImageAsync(r.Bytes, fps, ct);
+                        string clipName = await UploadFileAsync(frames, $"forgemcp_edit_ref{ri++}.png", Mime.Png, ct);
+                        refInputs.Add(new ReferenceInput(clipName, r.Kind) { IsFrameSequence = true });
+                        continue;
+                    }
+
                     // Role-indexed filename per reference, extension matched to its media family (ComfyUI keys the
                     // decode off the extension — an audio clip uploaded as .png would fail to decode) and uploaded WITH
                     // its real content type, not a forced image/png. The kind is carried through so the workflow routes

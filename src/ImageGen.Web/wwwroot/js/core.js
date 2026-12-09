@@ -502,11 +502,14 @@ function preventStrayFileDrops() {
 
 // --- generation tracking (shared by compose + edit) ---------------------------------------------
 // Upload a blob/File to the gateway's input store; returns its image id (used as an edit source / mask / reference).
+// Upload a render input. Returns { id, kind }: `kind` is the server's verdict on what the file is AS A REFERENCE
+// ("image" | "video" | "audio"), read from its bytes — an animated GIF/WebP is a "video" clip.
 async function uploadToInput(blobOrFile, filename) {
   const fd = new FormData(); fd.append("image", blobOrFile, filename || "edit_src.png");
   const r = await fetch(`${GATEWAY}/upload`, { method: "POST", body: fd });
   if (!r.ok) throw new Error("Couldn't upload the image (" + r.status + ").");
-  return (await r.json()).id;
+  const { id, kind } = await r.json();
+  return { id, kind };
 }
 // Progress fraction (0..1) from a ComfyUI /ws frame, or null if the frame carries no progress.
 function wsFraction(m) {

@@ -160,6 +160,14 @@ public sealed class MediaProcessor(MediaOptions options) : IMediaProcessor
     public bool IsAnimatedWebp(ReadOnlySpan<byte> bytes) => WebpTranscoder.IsAnimatedWebp(bytes);
 
     /// <inheritdoc/>
+    public bool IsAnimatedImage(byte[] bytes) => AnimatedImageRetimer.IsAnimated(bytes);
+
+    /// <inheritdoc/>
+    /// <remarks>CPU-bound decode/encode, so it runs on the thread pool like <see cref="WebpToMp4Async"/>.</remarks>
+    public Task<byte[]> RetimeAnimatedImageAsync(byte[] animated, int framesPerSecond, CancellationToken ct) =>
+        Task.Run(() => AnimatedImageRetimer.ToConstantRateApng(animated, framesPerSecond, ct), ct);
+
+    /// <inheritdoc/>
     /// <remarks>
     /// Encoding is CPU-bound and runs in-process, so it goes to the thread pool instead of pretending to be async.
     /// Awaiting a synchronous encode on the request thread would block it for the duration of the clip.

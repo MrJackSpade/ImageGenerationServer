@@ -723,8 +723,8 @@ function selectFileButton(label) {
 const isImageFile = f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(f.name);
 const isVideoFile = f => /^video\//.test(f.type) || /\.(mp4|webm|mov|mkv)$/i.test(f.name);
 const isAudioFile = f => /^audio\//.test(f.type) || /\.(wav|mp3|flac|ogg|m4a|aac)$/i.test(f.name);
-// The media kind of a picked/dropped file, or null when it's none of the three families. Matches the server's
-// content-type classification so the client rejects a file the workflow won't accept before uploading it.
+// The media FAMILY of a picked/dropped file by its type/name, or null when it's none of the three. A pre-upload
+// screen only: a reference's real kind comes back from the upload (an animated GIF is a video clip).
 const fileKind = f => isImageFile(f) ? "image" : isVideoFile(f) ? "video" : isAudioFile(f) ? "audio" : null;
 // Shared upload path for the source: the hidden <input>'s change AND every source drop zone (the source box, and the
 // inpaint/outpaint empty-state stages, which all seed the one source). Takes the first file — the source is single.
@@ -736,7 +736,7 @@ async function handleEditSrcFiles(files) {
   if (!isImageFile(f) && !isVid) { setStatus("Please choose an image or video file.", { error: true }); return; }
   setStatus("Uploading…");
   try {
-    const id = await uploadToInput(f, f.name || (isVid ? "edit_src.mp4" : "edit_src.png"));
+    const { id } = await uploadToInput(f, f.name || (isVid ? "edit_src.mp4" : "edit_src.png"));
     editCurrent = id;                                        // the new upload is the source for chat AND outpaint
     outpaintBase = id; outStagedBase = null;
     lastFrameId = null;                                      // the end frame was tied to the old source — drop it
@@ -855,15 +855,25 @@ function makeRefUi({ modelOf, refs, els, onChange }) {
     });
     els.list.classList.toggle("hidden", refs.length === 0); updateBtn(); updateHint(); updateSubmitEnabled();
   }
+  // The kind that counts is the SERVER's, read from the bytes after upload: an animated GIF is a video clip even
+  // though its file type says image. fileKind only screens out files that are no media at all before uploading.
+  function refRejection(m, kind) {
+    if (refMaxOf(m, kind) <= 0) return `This model doesn't accept ${kind} references.`;
+    if (refCountOf(refs, kind) >= refMaxOf(m, kind)) return `At most ${refMaxOf(m, kind)} ${kind} reference(s).`;
+    return null;
+  }
   async function handleFiles(files) {
     for (const f of Array.from(files || [])) {
       const m = modelOf();
       if (refs.length >= refTotalMax(m)) break;
-      const kind = fileKind(f);
-      if (!kind || refMaxOf(m, kind) <= 0) { setStatus(`This model doesn't accept ${kind || "that"} references.`, { error: true }); continue; }
-      if (refCountOf(refs, kind) >= refMaxOf(m, kind)) { setStatus(`At most ${refMaxOf(m, kind)} ${kind} reference(s).`, { error: true }); continue; }
+      if (!fileKind(f)) { setStatus("This model doesn't accept that file as a reference.", { error: true }); continue; }
       setStatus("Uploading reference…");
-      try { const id = await uploadToInput(f, f.name || `ref.${kind}`); refs.push({ id, kind }); if (onChange) onChange(); else render(); setStatus(""); }
+      try {
+        const { id, kind } = await uploadToInput(f, f.name || "ref");
+        const rejection = refRejection(modelOf(), kind);
+        if (rejection) { setStatus(rejection, { error: true }); continue; }
+        refs.push({ id, kind }); if (onChange) onChange(); else render(); setStatus("");
+      }
       catch (err) { setStatus(friendlyError(err), { error: true }); }
     }
   }
@@ -945,7 +955,7 @@ async function handleEditLastFrameFiles(files) {
       setStatus(`The first and last frames must have the same aspect ratio (${first.width}×${first.height} vs ${last.width}×${last.height}).`, { error: true });
       return;
     }
-    lastFrameId = await uploadToInput(f, f.name || "last_frame.png"); renderEditLastFrame(); setStatus("");
+    lastFrameId = (await uploadToInput(f, f.name || "last_frame.png")).id; renderEditLastFrame(); setStatus("");
   }
   catch (err) { setStatus(friendlyError(err), { error: true }); }
   finally { if (objectUrl) URL.revokeObjectURL(objectUrl); }
@@ -971,7 +981,7 @@ async function buildChatItems(n) {
   // one; otherwise it rides the plain workflow and the server composites the painted region back over the source.
   let maskAttach = null;
   if (single && maskActive()) {
-    if (maskId == null) maskId = await uploadToInput(await maskEditor.buildMaskPng(), "inpaint_mask.png");
+    if (maskId == null) maskId = (await uploadToInput(await maskEditor.buildMaskPng(), "inpaint_mask.png")).id;
     maskAttach = maskId;
   }
   const items = [];

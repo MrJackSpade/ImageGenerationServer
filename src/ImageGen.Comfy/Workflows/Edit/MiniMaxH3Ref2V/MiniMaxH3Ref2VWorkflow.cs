@@ -1,3 +1,5 @@
+using ImageGen.Domain.CodeAnalysis;
+
 namespace ImageGen.Comfy.Edit.MiniMaxH3Ref2V;
 
 /// <summary>MiniMax-H3 reference→video (ref2va, with native audio). An open image, when present, anchors the first output
@@ -15,6 +17,8 @@ public sealed class MiniMaxH3Ref2VWorkflow : EditWorkflow<MiniMaxH3Ref2VParams>
     /// <summary>The first frame is an optional timeline guide, not a required input: attached references alone are a
     /// complete request.</summary>
     public override bool SupportsReferenceOnly => true;
+    [AllowNullable("the contract's null = no video references; this workflow always declares its rate")]
+    public override int? ReferenceVideoFramesPerSecond => H3.ReferenceVideoFps;
     public override string Name => "minimax-h3-ref2v";
     public override WorkflowMedia Media => WorkflowMedia.Video;
     /// <summary>H3 generates a native stereo audio track alongside the video (saved as an mp4 with sound).</summary>

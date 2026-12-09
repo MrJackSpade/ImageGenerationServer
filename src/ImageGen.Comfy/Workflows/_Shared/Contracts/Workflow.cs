@@ -47,6 +47,9 @@ public abstract class Workflow<TParams> : IWorkflow
 
     public virtual bool SupportsReferenceOnly => false;
     public virtual bool SupportsReferenceAspectWithSource => false;
+
+    [AllowNullable("null = this workflow accepts no video references, so there is no reference frame rate")]
+    public virtual int? ReferenceVideoFramesPerSecond => null;
     public virtual string OutputSizePolicy => Kind == WorkflowKind.Generate
         ? OutputSizePolicies.ExplicitRequested
         : NormalizesSourceResolution ? OutputSizePolicies.NormalizedNative : OutputSizePolicies.ExactSource;

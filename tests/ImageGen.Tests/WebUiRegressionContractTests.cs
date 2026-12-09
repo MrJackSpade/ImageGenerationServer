@@ -81,6 +81,24 @@ public sealed class WebUiRegressionContractTests
         Assert.DoesNotContain("m && m.supportsReferenceOnly", edit, StringComparison.Ordinal);
     }
 
+    /// <summary>A reference's kind is the server's verdict from its bytes (an animated GIF is a video clip), returned by
+    /// the upload; the page must use it for per-kind caps and chips, not its own guess from the file name.</summary>
+    [Fact]
+    public void Reference_kind_comes_from_the_upload_response_not_the_file_name()
+    {
+        string core = Js("core.js");
+        string edit = Js("edit.js");
+        string api = File.ReadAllText(Path.Combine(RepoRoot(), "src", "ImageGen.Api", "Endpoints", "ForgeApi.cs"));
+
+        Assert.Contains("const { id, kind } = await r.json();", core, StringComparison.Ordinal);
+        Assert.Contains("return { id, kind };", core, StringComparison.Ordinal);
+        Assert.Contains("const { id, kind } = await uploadToInput(f, f.name || \"ref\");", edit, StringComparison.Ordinal);
+        Assert.Contains("refRejection(modelOf(), kind)", edit, StringComparison.Ordinal);
+        Assert.DoesNotContain("const kind = fileKind(f);", edit, StringComparison.Ordinal);
+        Assert.Contains("kind = ReferenceKinds.Wire(kind)", api, StringComparison.Ordinal);
+        Assert.Contains("ReferenceMedia.KindOf(media, bytes, ident.MimeType)", api, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Endpoint_workflows_stack_frame_pickers_and_route_to_a_reference_sibling_only_while_refs_exist()
     {
