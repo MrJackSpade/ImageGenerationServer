@@ -768,6 +768,67 @@ public sealed class WorkflowGraphTests
         _ = Assert.Throws<RenderValidationException>(() => BuildJson("minimax-h3-ref2v", inputs));
     }
 
+    /// <summary>Reference-only H3: with no open image there is no first-frame guide at all — the reference node's own
+    /// conditioning feeds the guider and its latent the sampler — and the canvas is the caller-resolved target (the
+    /// chosen aspect, or the first image reference's, at the megapixel budget), not anything derived from a source.</summary>
+    [Theory]
+    [InlineData("minimax-h3-ref2v")]
+    [InlineData("minimax-h3-ref2v-turbo")]
+    public void MiniMaxH3_ref2v_generates_from_references_alone_without_a_first_frame(string configId)
+    {
+        WorkflowInputs inputs = new()
+        {
+            Positive = "subject_definitions: <Subject 1> is the woman in <Picture 1>.",
+            TargetWidth = 768,
+            TargetHeight = 1344,
+            References =
+            [
+                new ReferenceInput("ref1.png", ReferenceKind.Image),
+                new ReferenceInput("ref2.png", ReferenceKind.Image),
+                new ReferenceInput("ref3.png", ReferenceKind.Image),
+            ],
+        };
+
+        string json = BuildJson(configId, inputs);
+        using JsonDocument doc = JsonDocument.Parse(json);
+        JsonElement root = doc.RootElement;
+        Assert.False(root.TryGetProperty(H3Nodes.Source, out _));
+        Assert.False(root.TryGetProperty(H3Nodes.ScaledSource, out _));
+        Assert.False(root.TryGetProperty(H3Nodes.FirstGuide, out _));
+        Assert.False(root.TryGetProperty(H3Nodes.LastGuide, out _));
+        Assert.DoesNotContain("MiniMaxH3AddGuide", json);
+
+        JsonElement encode = root.GetProperty(H3Nodes.Encode);
+        Assert.Equal("MiniMaxH3ReferenceToVideo", encode.GetProperty("class_type").GetString());
+        Assert.Equal(768, encode.GetProperty("inputs").GetProperty("width").GetInt32());
+        Assert.Equal(1344, encode.GetProperty("inputs").GetProperty("height").GetInt32());
+        Assert.Contains("ref_images.ref_image_0", json);
+        Assert.Contains("ref_images.ref_image_2", json);
+        Assert.DoesNotContain("ref_images.ref_image_3", json);
+        Assert.Equal(H3Nodes.Encode, root.GetProperty(H3Nodes.Guider).GetProperty("inputs").GetProperty("conditioning")[0].GetString());
+        Assert.Equal(H3Nodes.Encode, root.GetProperty(H3Nodes.Sampler).GetProperty("inputs").GetProperty("latent_image")[0].GetString());
+
+        (WorkflowCatalog catalog, WorkflowRegistry registry) = Build();
+        WorkflowConfiguration cfg = Assert.IsType<WorkflowConfiguration>(catalog.FindConfig(configId));
+        IWorkflow workflow = Assert.IsAssignableFrom<IWorkflow>(registry.Find(cfg.WorkflowName));
+        Assert.True(workflow.SupportsReferenceOnly);
+    }
+
+    [Fact]
+    public void MiniMaxH3_ref2v_refuses_a_last_frame_without_a_first_frame()
+    {
+        WorkflowInputs inputs = new()
+        {
+            Positive = "motion",
+            EndImageName = "last.png",
+            TargetWidth = 1344,
+            TargetHeight = 768,
+            References = [new ReferenceInput("ref.png", ReferenceKind.Image)],
+        };
+        RenderValidationException ex = Assert.Throws<RenderValidationException>(() => BuildJson("minimax-h3-ref2v", inputs));
+        Assert.Contains("last frame", ex.Message);
+    }
+
     [Fact]
     public void Endpoint_frames_require_matching_aspect_ratios()
     {

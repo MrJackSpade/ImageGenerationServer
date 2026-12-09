@@ -57,12 +57,28 @@ public sealed class WebUiRegressionContractTests
 
         Assert.Contains("id=\"editAspect\"", view, StringComparison.Ordinal);
         Assert.Contains("data-aspect=\"reference\"", view, StringComparison.Ordinal);
-        Assert.Contains("models.every(supportsReferenceOnly)", edit, StringComparison.Ordinal);
         Assert.Contains("m.supportsReferenceAspectWithSource", edit, StringComparison.Ordinal);
         Assert.Contains("models.every(supportsChosenReferenceAspect)", edit, StringComparison.Ordinal);
-        Assert.Contains("models.length === 1", edit, StringComparison.Ordinal);
         Assert.Contains("editRefs.some(r => r.kind === \"image\")", edit, StringComparison.Ordinal);
         Assert.Contains("editCurrent && !eff.supportsReferenceAspectWithSource", edit, StringComparison.Ordinal);
+    }
+
+    /// <summary>Reference-only is decided in ONE place, and on the descriptors that actually run: a first/last-frame
+    /// editor (MiniMax-H3) is picked, but attaching references routes it to its reference sibling, and only that
+    /// sibling may run without a source. Gating on the picked model left the submit disabled with refs attached.</summary>
+    [Fact]
+    public void Reference_only_gate_is_single_sourced_and_follows_the_reference_sibling()
+    {
+        string edit = Js("edit.js");
+
+        Assert.Contains("editModels().length === 1 && supportsReferenceOnly(referenceCapabilityModel())", edit, StringComparison.Ordinal);
+        Assert.Contains("referenceOnlyCapable() && supportsReferenceOnly(effectiveEditModel())", edit, StringComparison.Ordinal);
+        Assert.Contains("$editSend.disabled = (!editCurrent && !referenceOnlyReady())", edit, StringComparison.Ordinal);
+        Assert.Contains("const optional = referenceOnlyCapable();", edit, StringComparison.Ordinal);
+        Assert.Contains("Select a first frame (optional)", edit, StringComparison.Ordinal);
+        Assert.Equal(2, Count(edit, "if (!editCurrent && !referenceOnlyReady())"));
+        Assert.DoesNotContain("models.every(supportsReferenceOnly)", edit, StringComparison.Ordinal);
+        Assert.DoesNotContain("m && m.supportsReferenceOnly", edit, StringComparison.Ordinal);
     }
 
     [Fact]

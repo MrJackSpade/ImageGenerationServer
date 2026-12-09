@@ -107,12 +107,14 @@ public interface IWorkflow
     int? ExactSourceStep => null;
 
     /// <summary>True when attached image references are sufficient input without a user-supplied primary image. The
-    /// graph synthesizes image1 as a blank canvas and fully noises its latent while preserving attachment slot roles.</summary>
+    /// output canvas is then the caller-resolved target (<see cref="WorkflowInputs.TargetWidth"/> ×
+    /// <see cref="WorkflowInputs.TargetHeight"/>): Qwen-family editors synthesize image1 as a blank canvas of that size,
+    /// and MiniMax-H3 reference→video drops its first-frame guide.</summary>
     bool SupportsReferenceOnly => false;
 
     /// <summary>True when a real primary image is conditioning-only rather than the output canvas, so the caller may
-    /// choose an output aspect independently of that image. Distinct from <see cref="SupportsReferenceOnly"/>: H3
-    /// reference-to-video still requires its primary reference, but that reference is not a first frame.</summary>
+    /// choose an output aspect independently of that image. Distinct from <see cref="SupportsReferenceOnly"/>, which
+    /// covers the request that has no primary image at all.</summary>
     bool SupportsReferenceAspectWithSource => false;
 
     /// <summary>The workflow's output-size contract, persisted with each render's measured dimensions.</summary>

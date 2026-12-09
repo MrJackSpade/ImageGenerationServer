@@ -254,11 +254,7 @@ function cancelGeneration() { if (!busy || !activeGen) return; cancelRequested =
 // inputs, so the button stays enabled while busy (a click then queues more).
 function updateSubmitEnabled() {
   const models = editModels();
-  // References are a single-workflow affordance (multi-select has no unambiguous capacity/slot contract).
-  const referenceOnlyReady = !editCurrent && models.length === 1
-    && models.every(m => m && m.supportsReferenceOnly)
-    && editRefs.some(r => r.kind === "image");
-  if ($editSend) $editSend.disabled = (!editCurrent && !referenceOnlyReady) || models.length === 0 || editSubmitBlockedByMask();
+  if ($editSend) $editSend.disabled = (!editCurrent && !referenceOnlyReady()) || models.length === 0 || editSubmitBlockedByMask();
   if ($outpaintGo) $outpaintGo.disabled = !outpaintBase || outpaintModelList().length === 0;
 }
 
@@ -527,6 +523,16 @@ function updateEditRandomArtist() {
 }
 const takesReferences = m => !!(m && m.edit && m.edit.reference);
 const supportsReferenceOnly = m => !!(takesReferences(m) && m.supportsReferenceOnly);
+// The ONE reference-only gate (submit button, image-1 placeholder, submit validation). References are a single-workflow
+// affordance (multi-select has no unambiguous capacity/slot contract). It reads the descriptors that actually run, not
+// the picked one: a first/last-frame editor (MiniMax-H3) routes to its reference sibling once refs are attached, and it
+// is that sibling which may run with no source. Capable = image 1 / the first frame is optional; ready = it is absent and
+// an image reference is attached, so the reference-only request can be submitted.
+function referenceOnlyCapable() { return editModels().length === 1 && supportsReferenceOnly(referenceCapabilityModel()); }
+function referenceOnlyReady() {
+  return !editCurrent && referenceOnlyCapable() && supportsReferenceOnly(effectiveEditModel())
+    && editRefs.some(r => r.kind === "image");
+}
 const supportsChosenReferenceAspect = m => !!(takesReferences(m)
   && (!editCurrent ? m.supportsReferenceOnly : m.supportsReferenceAspectWithSource));
 function setReferenceAspect(value, persist = true) {
@@ -652,8 +658,9 @@ function renderSrc() {
   const firstLast = editSupportsLastFrame();
   if ($editSrcLabel) $editSrcLabel.textContent = firstLast ? "First frame" : "Editing";
   if (!editCurrent) {
-    const optional = editModels().length === 1 && editModels().every(supportsReferenceOnly);
-    $editSrc.appendChild(selectFileButton(firstLast ? "Select a first frame" : optional ? "Add image 1 (optional)" : "Select a file to edit"));
+    const optional = referenceOnlyCapable();
+    $editSrc.appendChild(selectFileButton(firstLast ? (optional ? "Select a first frame (optional)" : "Select a first frame")
+      : optional ? "Add image 1 (optional)" : "Select a file to edit"));
     return;
   }
   let media;
@@ -954,9 +961,7 @@ async function buildChatItems(n) {
   const instruction = $instruction.value.trim();
   const models = editModels();
   if (!models.length) return [];
-  const referenceOnly = !editCurrent && models.length === 1
-    && models.every(supportsReferenceOnly) && editRefs.some(r => r.kind === "image");
-  if (!editCurrent && !referenceOnly) return [];
+  if (!editCurrent && !referenceOnlyReady()) return [];
   // "single" is about the number of MODELS: reference images, the end frame and the mask have no primary with 2+
   // checked (and a mask forces single-select anyway); the shared param panel applies to every selected model.
   const single = models.length === 1;
@@ -993,7 +998,7 @@ attachEnqueueSubmit({
   buildItems: async n => {
     const models = editModels();
     if (!models.length) { setStatus("Pick at least one workflow.", { error: true }); return []; }
-    if (!editCurrent && !(models.length === 1 && models.every(supportsReferenceOnly) && editRefs.some(r => r.kind === "image"))) {
+    if (!editCurrent && !referenceOnlyReady()) {
       setStatus("Add image 1, or attach an image reference for a reference-only workflow.", { error: true }); return [];
     }
     // A pure-inpaint editor needs a mask (the button is disabled anyway; this is the belt-and-braces message).

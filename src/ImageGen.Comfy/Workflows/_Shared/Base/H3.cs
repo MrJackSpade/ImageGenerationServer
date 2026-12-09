@@ -25,8 +25,10 @@ namespace ImageGen.Comfy;
 ///
 /// <para>The shared T2V/I2V/Ref2V graph is typed (#93). Each task has its own entry point taking only the sizing
 /// input that task actually uses (#208): <see cref="BuildT2V"/> takes the aspect map's resolved dims, while
-/// <see cref="BuildI2V"/> and <see cref="BuildRef2V"/> take the source budget. Ref2V adds endpoint guides around its
-/// semantic-reference encoder; all modes then share one distilled sampler chain, dual (video+audio) decode, and one
+/// <see cref="BuildI2V"/> takes the source budget, and <see cref="BuildRef2V"/> takes the source budget when a first
+/// frame is supplied and the caller-resolved target canvas when it runs on references alone. Ref2V adds optional
+/// endpoint guides around its semantic-reference encoder; all modes then share one distilled sampler chain, dual
+/// (video+audio) decode, and one
 /// mp4-with-audio. The scalar knobs are read TYPED off each workflow's params record and passed in;
 /// <c>seed</c> is already resolved (<c>ComfyGraph.Seed</c>) and <c>sampler</c>/<c>scheduler</c> are the RAW Forge
 /// names (mapped here).</para>
@@ -164,27 +166,17 @@ internal static class H3
             fps, seed, steps, sampler, scheduler, previewSteps, OutputPrefixes.Edit);
     }
 
-    /// <summary>Reference→video: the open image is a first-frame timeline guide and an optional end image is a
-    /// last-frame guide. Only picker media enters the semantic reference slots.</summary>
+    /// <summary>Reference→video: picker media fills the semantic reference slots. An open image, when supplied, is a
+    /// first-frame timeline guide (and an optional end image a last-frame guide) and owns the canvas; without one the
+    /// clip is generated from the references alone on the caller-resolved <see cref="WorkflowInputs.TargetWidth"/> ×
+    /// <see cref="WorkflowInputs.TargetHeight"/> canvas, with no timeline guide.</summary>
     public static ComfyWorkflowGraph BuildRef2V(ResolvedRequirements req, WorkflowInputs inputs,
         string audioVae, int length, double fps, long seed, int steps, string sampler, string scheduler,
         string? lora, double loraStrength, bool ckAttention, IReadOnlyList<int> previewSteps, double budgetMp, int refMax, string refImageSize)
     {
         Rig rig = Loaders(req, audioVae, lora, loraStrength, ckAttention);
         ComfyWorkflowGraph g = rig.Graph;
-
-        // The source owns the target canvas just as it does in FL2VA. Pre-scale both endpoint images to the same
-        // budget/dimensions so AddGuide's center-crop is a no-op and the complete first/last frames are preserved.
-        g[H3Nodes.Source] = new LoadImage { Image = inputs.SourceImageName ?? throw new RenderValidationException("MiniMax-H3 reference→video needs a source image (the first frame), but none was provided.") };
-        g[H3Nodes.ScaledSource] = new ImageScaleToTotalPixels { Image = LoadImage.ImageOut(H3Nodes.Source), UpscaleMethod = ComfyWidgets.Upscale.Lanczos, Megapixels = budgetMp, ResolutionSteps = BudgetSteps };
-        (int targetW, int targetH) = BudgetScale.Snap(inputs.SourceWidth, inputs.SourceHeight, budgetMp, BudgetSteps);
-        Output<Slot.Image>? lastFrame = null;
-        if (!string.IsNullOrEmpty(inputs.EndImageName))
-        {
-            g[H3Nodes.EndFrame] = new LoadImage { Image = inputs.EndImageName };
-            g[H3Nodes.ScaledEndFrame] = new ImageScaleToTotalPixels { Image = LoadImage.ImageOut(H3Nodes.EndFrame), UpscaleMethod = ComfyWidgets.Upscale.Lanczos, Megapixels = budgetMp, ResolutionSteps = BudgetSteps };
-            lastFrame = ImageScaleToTotalPixels.Out(H3Nodes.ScaledEndFrame);
-        }
+        (int targetW, int targetH, Output<Slot.Image>? firstFrame, Output<Slot.Image>? lastFrame) = Ref2VCanvas(g, inputs, budgetMp);
 
         // Partition the typed references by media kind. Each family enters its own autogrow input on the
         // node: image stills → ref_images, driving videos → ref_videos (as decoded frame batches), driving
@@ -265,15 +257,20 @@ internal static class H3
             RefInputs = MiniMaxH3ReferenceToVideo.Refs(imageEdges, videoFrameEdges, videoAudioEdges, audioEdges),
         };
         Output<Slot.Latent> latent = MiniMaxH3ReferenceToVideo.LatentOut(H3Nodes.Encode);
-        g[H3Nodes.FirstGuide] = new MiniMaxH3AddGuide
+        Output<Slot.Conditioning> positive = MiniMaxH3ReferenceToVideo.PositiveOut(H3Nodes.Encode);
+        if (firstFrame is { } startFrame)
         {
-            Positive = MiniMaxH3ReferenceToVideo.PositiveOut(H3Nodes.Encode),
-            Vae = rig.VideoVae,
-            Latent = latent,
-            Image = ImageScaleToTotalPixels.Out(H3Nodes.ScaledSource),
-            FrameIndex = 0,
-        };
-        Output<Slot.Conditioning> positive = MiniMaxH3AddGuide.PositiveOut(H3Nodes.FirstGuide);
+            g[H3Nodes.FirstGuide] = new MiniMaxH3AddGuide
+            {
+                Positive = positive,
+                Vae = rig.VideoVae,
+                Latent = latent,
+                Image = startFrame,
+                FrameIndex = 0,
+            };
+            positive = MiniMaxH3AddGuide.PositiveOut(H3Nodes.FirstGuide);
+        }
+
         if (lastFrame is { } endFrame)
         {
             g[H3Nodes.LastGuide] = new MiniMaxH3AddGuide
@@ -288,6 +285,38 @@ internal static class H3
         }
 
         return Finish(rig, positive, latent, fps, seed, steps, sampler, scheduler, previewSteps, OutputPrefixes.Edit);
+    }
+
+    /// <summary>The ref2v target canvas and its optional endpoint guides. With a source image the source owns the canvas
+    /// just as it does in FL2VA: both endpoint images are pre-scaled to the same budget/dimensions so AddGuide's
+    /// center-crop is a no-op and the complete first/last frames are preserved. Without one there is no timeline guide,
+    /// a last frame is refused (it has no first frame to share an aspect with), and the canvas is the caller-resolved
+    /// target — the chosen aspect, or the first image reference's, at the same megapixel budget.</summary>
+    private static (int Width, int Height, Output<Slot.Image>? FirstFrame, Output<Slot.Image>? LastFrame) Ref2VCanvas(
+        ComfyWorkflowGraph g, WorkflowInputs inputs, double budgetMp)
+    {
+        if (inputs.SourceImageName is null)
+        {
+            if (!string.IsNullOrEmpty(inputs.EndImageName))
+            {
+                throw new RenderValidationException("MiniMax-H3 reference→video cannot take a last frame without a first frame.");
+            }
+
+            return (Ensure.GreaterThanZero(inputs.TargetWidth), Ensure.GreaterThanZero(inputs.TargetHeight), null, null);
+        }
+
+        g[H3Nodes.Source] = new LoadImage { Image = inputs.SourceImageName };
+        g[H3Nodes.ScaledSource] = new ImageScaleToTotalPixels { Image = LoadImage.ImageOut(H3Nodes.Source), UpscaleMethod = ComfyWidgets.Upscale.Lanczos, Megapixels = budgetMp, ResolutionSteps = BudgetSteps };
+        (int targetW, int targetH) = BudgetScale.Snap(inputs.SourceWidth, inputs.SourceHeight, budgetMp, BudgetSteps);
+        Output<Slot.Image>? lastFrame = null;
+        if (!string.IsNullOrEmpty(inputs.EndImageName))
+        {
+            g[H3Nodes.EndFrame] = new LoadImage { Image = inputs.EndImageName };
+            g[H3Nodes.ScaledEndFrame] = new ImageScaleToTotalPixels { Image = LoadImage.ImageOut(H3Nodes.EndFrame), UpscaleMethod = ComfyWidgets.Upscale.Lanczos, Megapixels = budgetMp, ResolutionSteps = BudgetSteps };
+            lastFrame = ImageScaleToTotalPixels.Out(H3Nodes.ScaledEndFrame);
+        }
+
+        return (targetW, targetH, ImageScaleToTotalPixels.Out(H3Nodes.ScaledSource), lastFrame);
     }
 
     /// <summary>Loaders. Diffusion via DiffusionLoaderNode → plain UNETLoader (int8 ConvRot loads natively, weight_dtype

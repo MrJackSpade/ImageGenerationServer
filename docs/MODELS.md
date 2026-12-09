@@ -131,9 +131,9 @@ Animate a still, or generate a clip from a prompt.
 | **LTX-2.5 22B** ×2 | The newest LTX flagship (2.5, 22B) — distilled, image→video, the ComfyUI int8-convrot build on 24 GB. | [Hugging Face](https://huggingface.co/Lightricks/LTX-2.5) |
 | **LTX-2.5 22B dev** ×2 | The NON-distilled LTX-2.5 22B (dev) image→video — higher quality than the distilled build, at the cost of more steps (~30) and real CFG (~3). | [Hugging Face](https://huggingface.co/Lightricks/LTX-2.5) |
 | **MiniMax-H3** ×2 | Animate a still into a clip with NATIVE stereo audio — voice, sound effects and music generated together with the motion. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **MiniMax-H3 (reference)** | Generate a first/last-frame-constrained clip with additional semantic references and NATIVE stereo audio. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **MiniMax-H3 (reference)** | Generate a clip from semantic references with NATIVE stereo audio. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **MiniMax-H3 Turbo** ×2 | The fast MiniMax-H3 image→video: the Turbo distill LoRA cuts sampling from ~20 steps to 6 at a small quality cost. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
-| **MiniMax-H3 Turbo (reference)** | The fast MiniMax-H3 reference workflow: first/last frames anchor the timeline while Refs-box media conditions identity, appearance, motion, or sound. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
+| **MiniMax-H3 Turbo (reference)** | The fast MiniMax-H3 reference workflow: Refs-box media conditions identity, appearance, motion, or sound, and optional first/last frames anchor the timeline. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3) |
 | **SDXL AnimateDiff** | Animates a still image into a short clip using base SDXL and the AnimateDiff SDXL motion module. | [Hugging Face](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) |
 | **SeedVR2** | Restores and upscales a source video with SeedVR2's temporal diffusion model. | [Hugging Face](https://huggingface.co/Comfy-Org/SeedVR2) |
 | **Wan 2.2** | Animates a still image into a short clip (image-to-video). | [Hugging Face](https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged) |

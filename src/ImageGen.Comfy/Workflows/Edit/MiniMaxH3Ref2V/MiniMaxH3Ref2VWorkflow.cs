@@ -1,7 +1,8 @@
 namespace ImageGen.Comfy.Edit.MiniMaxH3Ref2V;
 
-/// <summary>MiniMax-H3 reference→video (ref2va, with native audio). The open image anchors the first output frame and
-/// the edit page's ＋ ref picker supplies semantic references of the KINDS the node accepts (see the card's <c>reference.types</c>):
+/// <summary>MiniMax-H3 reference→video (ref2va, with native audio). An open image, when present, anchors the first output
+/// frame; without one the clip is generated from the references alone (reference-only, canvas from the chosen aspect or
+/// the first image reference). The edit page's ＋ ref picker supplies semantic references of the KINDS the node accepts (see the card's <c>reference.types</c>):
 /// image stills → <c>ref_images</c>, a driving video → <c>ref_videos</c> (decoded to frames), a driving audio clip →
 /// <c>ref_audios</c>. First/last frames are timeline guides; picker refs condition subject/motion/voice through the
 /// <see cref="MiniMaxH3ReferenceToVideo"/> node. Its OWN ref2va diffusion checkpoint (reference-driven task weights,
@@ -11,6 +12,9 @@ public sealed class MiniMaxH3Ref2VWorkflow : EditWorkflow<MiniMaxH3Ref2VParams>
 {
     public override bool NormalizesSourceResolution => true;
     public override bool SupportsEndFrame => true;
+    /// <summary>The first frame is an optional timeline guide, not a required input: attached references alone are a
+    /// complete request.</summary>
+    public override bool SupportsReferenceOnly => true;
     public override string Name => "minimax-h3-ref2v";
     public override WorkflowMedia Media => WorkflowMedia.Video;
     /// <summary>H3 generates a native stereo audio track alongside the video (saved as an mp4 with sound).</summary>
