@@ -1,0 +1,118 @@
+{
+  "id": "qwen-image-2-1-turbo",
+  "workflow": "qwen-image-2-1-turbo",
+  "friendly_name": "Qwen-Image 2.1 Turbo",
+  "default": false,
+  "requirements": {
+    "checkpoint": "qwen-image-2-1-turbo",
+    "text_encoders": [
+      "qwen3vl-8b-boogu"
+    ],
+    "vae": "qwen-image-2-1-vae"
+  },
+  "params": {
+    "seed": {
+      "value": 0,
+      "visibility": "hidden"
+    },
+    "megapixels": {
+      "value": 1.0,
+      "visibility": "hidden"
+    },
+    "steps": {
+      "value": 8,
+      "visibility": "hidden"
+    },
+    "cfg": {
+      "value": 1.0,
+      "visibility": "hidden"
+    },
+    "sampler": {
+      "value": "euler",
+      "visibility": "hidden"
+    },
+    "scheduler": {
+      "value": "simple",
+      "visibility": "hidden"
+    },
+    "width": {
+      "value": 1024,
+      "visibility": "hidden"
+    },
+    "height": {
+      "value": 1024,
+      "visibility": "hidden"
+    },
+    "negative_supported": false,
+    "aspect": {
+      "square": [
+        1024,
+        1024
+      ],
+      "landscape": [
+        1344,
+        768
+      ],
+      "portrait": [
+        768,
+        1344
+      ]
+    },
+    "sigmas": {
+      "value": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
+      "visibility": "locked"
+    }
+  },
+  "card": {
+    "architecture": "Qwen-Image 2.1 Turbo — 8-step accelerated checkpoint of the unified 7B single-stream DiT (Qwen3-VL 8B encoder, 64-channel RGBA VAE), sampled on the literal sigma schedule saved with the checkpoint",
+    "summary": "Qwen-Image 2.1 in 8 steps: the same typography, portraits and native transparent PNGs as the base model, sampled on Turbo's own fixed schedule at CFG 1. The INT8 ConvRot build targets 24 GB renderers.",
+    "use_cases": [
+      "general text-to-image",
+      "legible typography and posters",
+      "portraits and product imagery",
+      "transparent-background RGBA assets",
+      "native output up to 2K"
+    ],
+    "nsfw_capable": "limited (safety-aligned base)",
+    "commercial_use": "no (Qwen Research License; separate commercial license required)",
+    "pick_when": "You want Qwen-Image 2.1's quality, text rendering or real alpha fast, and non-commercial use is acceptable.",
+    "prompt": {
+      "format": "natural_language",
+      "guidance": "Use detailed natural-language prose. Quote exact visible text. For alpha output, explicitly request an RGBA image with transparency and a transparent background.",
+      "example": "This is an RGBA format image with transparency. A polished chrome robot holding a small sign reading \"HELLO\", studio product lighting. The image has an alpha channel and a transparent background.",
+      "instructions": "Describe the subject, composition, lighting, materials, and any exact quoted text. Turbo samples 8 steps on the checkpoint's own saved sigma schedule at CFG 1; the step count is fixed by that schedule. Output supports 1024px by default and up to native 2048px; use multiples of 32. Save as PNG to retain transparency.",
+      "do": [
+        "Write detailed natural-language prompts",
+        "Quote exact text to render",
+        "Explicitly request RGBA transparency when needed",
+        "Use PNG for alpha output"
+      ],
+      "dont": [
+        "Use tag soup",
+        "Expect a negative prompt to act at CFG 1",
+        "Use a lossy output format for transparency"
+      ],
+      "negative_guidance": "Unused at the official CFG 1 default. Raise CFG only if deliberately using a negative prompt.",
+      "source": "https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo"
+    },
+    "negative": {
+      "supported": false,
+      "note": "Turbo runs at CFG 1, so the negative branch has no effect."
+    },
+    "speed": {
+      "class": "fast",
+      "note": "Same 7B model as the base, 8 steps instead of 25."
+    },
+    "ui_help": {
+      "note": "Describe the image in plain language. Mention RGBA and a transparent background when you need a cutout with real alpha.",
+      "good_for": "fast Qwen quality, text, portraits, products, and transparency"
+    }
+  },
+  "resolution": {
+    "min_w": 256,
+    "min_h": 256,
+    "max_w": 2048,
+    "max_h": 2048,
+    "step": 32
+  }
+}

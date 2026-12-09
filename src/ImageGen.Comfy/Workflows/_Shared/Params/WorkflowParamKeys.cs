@@ -141,6 +141,10 @@ internal static class WorkflowParamKeys
     public const string Seed = "seed";
     public const string Shift = "shift";
     public const string Sigma = "sigma";
+    public const string Sigmas = "sigmas";
+    public const string SlgEnd = "slg_end";
+    public const string SlgLayers = "slg_layers";
+    public const string SlgStart = "slg_start";
     public const string SnapResolution = "snap_resolution";
     public const string SparsectrlEnd = "sparsectrl_end";
     public const string SparsectrlName = "sparsectrl_name";

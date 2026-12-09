@@ -1,0 +1,9 @@
+{
+  "id": "qwen3-5-9b",
+  "kind": "text_encoder",
+  "label": "Qwen3.5 9B",
+  "match": [
+    "qwen3[._-]?5[-_. ]?9b(?:[-_. ]?(?:bf16|fp16|int8(?:[-_. ]?convrot)?|w4a8(?:[-_. ]?gptq)?))?$"
+  ],
+  "page": "https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/text_encoders"
+}

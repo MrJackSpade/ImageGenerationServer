@@ -1,0 +1,9 @@
+{
+  "id": "flux2-vae-small",
+  "kind": "vae",
+  "label": "FLUX.2 VAE (small)",
+  "match": [
+    "flux2[-_. ]?vae[-_. ]?small$"
+  ],
+  "page": "https://huggingface.co/Comfy-Org/MOSS-Image/tree/main/vae"
+}

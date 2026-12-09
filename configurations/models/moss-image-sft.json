@@ -1,0 +1,9 @@
+{
+  "id": "moss-image-sft",
+  "kind": "unet",
+  "label": "MOSS-Image SFT",
+  "match": [
+    "moss[-_. ]?image[-_. ]?sft(?:[-_. ]?(?:bf16|fp16|fp8(?:[-_. ]?scaled)?|int8(?:[-_. ]?convrot)?))?$"
+  ],
+  "page": "https://huggingface.co/Comfy-Org/MOSS-Image"
+}

@@ -3,6 +3,6 @@
   "kind": "vae",
   "label": "FLUX.2 VAE",
   "match": [
-    "flux2[-_. ]?vae"
+    "flux2[-_. ]?vae(?:[-_. ]?(?:bf16|fp16|fp32))?$"
   ]
 }

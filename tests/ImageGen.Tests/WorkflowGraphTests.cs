@@ -2957,6 +2957,146 @@ public sealed class WorkflowGraphTests
         Assert.False(enc.TryGetProperty("image_1", out _));
     }
 
+    private static WorkflowInputs EditWithJacket => new()
+    {
+        Positive = "put the jacket from <image2> on <image1>",
+        SourceImageName = "src.png",
+        SourceWidth = 1216,
+        SourceHeight = 832,
+        References = [new ReferenceInput("jacket.png", ReferenceKind.Image)],
+    };
+
+    private static JsonElement SingleNode(JsonElement root, string classType) => root.EnumerateObject()
+        .Single(p => p.Value.GetProperty("class_type").GetString() == classType).Value.GetProperty("inputs");
+
+    /// <summary>The sampling refactor keeps the base checkpoint on its named-scheduler KSampler at node "9".</summary>
+    [Theory]
+    [InlineData("qwen-image-2-1")]
+    [InlineData("qwen-image-2-1-edit")]
+    public void QwenImage21_base_samples_a_named_scheduler(string configId)
+    {
+        using JsonDocument doc = JsonDocument.Parse(BuildJson(configId, configId.EndsWith("-edit", StringComparison.Ordinal) ? EditWithJacket : Gen));
+        JsonElement root = doc.RootElement;
+        JsonElement ks = root.GetProperty(QwenImage21Nodes.Sampler).GetProperty("inputs");
+
+        Assert.Equal("KSampler", root.GetProperty(QwenImage21Nodes.Sampler).GetProperty("class_type").GetString());
+        Assert.Equal(25, ks.GetProperty("steps").GetInt32());
+        Assert.Equal(1.0, ks.GetProperty("cfg").GetDouble());
+        Assert.Equal("euler", ks.GetProperty("sampler_name").GetString());
+        Assert.Equal("simple", ks.GetProperty("scheduler").GetString());
+        Assert.Equal(QwenImage21Nodes.Cache, ks.GetProperty("model")[0].GetString());
+        Assert.Equal(QwenImage21Nodes.Sampler, SingleNode(root, "VAEDecode").GetProperty("samples")[0].GetString());
+        Assert.DoesNotContain("ManualSigmas", root.GetRawText());
+        Assert.Equal("qwen-image-2-1.safetensors", SingleNode(root, "UNETLoader").GetProperty("unet_name").GetString());
+    }
+
+    /// <summary>Turbo samples the literal schedule saved with the checkpoint — never a named scheduler — through the
+    /// same encoder, cache and decode as the base graph, for generation and for editing.</summary>
+    [Theory]
+    [InlineData("qwen-image-2-1-turbo")]
+    [InlineData("qwen-image-2-1-turbo-edit")]
+    public void QwenImage21Turbo_samples_the_checkpoint_sigma_schedule(string configId)
+    {
+        bool edit = configId.EndsWith("-edit", StringComparison.Ordinal);
+        using JsonDocument doc = JsonDocument.Parse(BuildJson(configId, edit ? EditWithJacket : Gen));
+        JsonElement root = doc.RootElement;
+
+        Assert.Equal(QwenImage21TurboWire.Sigmas, root.GetProperty(QwenImage21Nodes.Sigmas).GetProperty("inputs").GetProperty("sigmas").GetString());
+        Assert.Equal("SamplerCustomAdvanced", root.GetProperty(QwenImage21Nodes.Sampler).GetProperty("class_type").GetString());
+        JsonElement sampler = root.GetProperty(QwenImage21Nodes.Sampler).GetProperty("inputs");
+        Assert.Equal(QwenImage21Nodes.Sigmas, sampler.GetProperty("sigmas")[0].GetString());
+        Assert.Equal(QwenImage21Nodes.Guider, sampler.GetProperty("guider")[0].GetString());
+        Assert.Equal(edit ? QwenImage21Nodes.Encode : QwenImage21Nodes.Latent, sampler.GetProperty("latent_image")[0].GetString());
+        Assert.Equal(edit ? 2 : 0, sampler.GetProperty("latent_image")[1].GetInt32());
+
+        JsonElement guider = SingleNode(root, "CFGGuider");
+        Assert.Equal(1.0, guider.GetProperty("cfg").GetDouble());
+        Assert.Equal(QwenImage21Nodes.Cache, guider.GetProperty("model")[0].GetString());
+        Assert.Equal(QwenImage21Nodes.Encode, guider.GetProperty("positive")[0].GetString());
+        Assert.Equal("euler", SingleNode(root, "KSamplerSelect").GetProperty("sampler_name").GetString());
+        Assert.Equal(QwenImage21Nodes.Sampler, SingleNode(root, "VAEDecode").GetProperty("samples")[0].GetString());
+        Assert.Equal("qwen-image-2-1-turbo.safetensors", SingleNode(root, "UNETLoader").GetProperty("unet_name").GetString());
+        Assert.Equal("qwen-image-2-1-vae.safetensors", SingleNode(root, "VAELoader").GetProperty("vae_name").GetString());
+        Assert.DoesNotContain("\"KSampler\"", root.GetRawText());
+
+        JsonElement enc = SingleNode(root, "TextEncodeQwenImage21");
+        Assert.Equal(edit, enc.TryGetProperty("images.image_2", out _));
+    }
+
+    [Theory]
+    [InlineData("qwen-image-2-1-turbo")]
+    [InlineData("qwen-image-2-1-turbo-edit")]
+    public void QwenImage21Turbo_refuses_a_step_count_that_disagrees_with_its_schedule(string configId)
+    {
+        WorkflowInputs inputs = configId.EndsWith("-edit", StringComparison.Ordinal) ? Edit : Gen;
+        RenderValidationException ex = Assert.Throws<RenderValidationException>(() =>
+            BuildJson(configId, inputs, new Dictionary<string, object?> { [WorkflowParamKeys.Steps] = 25 }));
+        Assert.Contains(WorkflowParamKeys.Sigmas, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("1.0, 0.5, 0.7, 0")]
+    [InlineData("1.0, 0.5, 0.1")]
+    [InlineData("1.0, abc, 0")]
+    [InlineData("1.0")]
+    [InlineData("1.0, -0.5, 0")]
+    public void SigmaSchedule_refuses_a_malformed_schedule(string sigmas) =>
+        _ = Assert.Throws<RenderValidationException>(() => SigmaSchedule.Parse(sigmas, WorkflowParamKeys.Sigmas));
+
+    [Fact]
+    public void SigmaSchedule_writes_plain_decimals_the_node_can_parse()
+    {
+        SigmaSchedule schedule = SigmaSchedule.Parse("1, 0.00001, 0", WorkflowParamKeys.Sigmas);
+        Assert.Equal(2, schedule.Steps);
+        Assert.Equal("1.0, 0.00001, 0.0", schedule.ToWire());
+    }
+
+    /// <summary>MOSS-Image follows the official template: the plain txt2img topology with skip-layer guidance (block 22,
+    /// first half of the schedule) patched onto the denoise model ahead of a real-CFG KSampler.</summary>
+    [Theory]
+    [InlineData("moss-image", "moss-image-sft.safetensors")]
+    [InlineData("moss-image-base", "moss-image-base.safetensors")]
+    public void MossImage_samples_real_cfg_through_skip_layer_guidance(string configId, string unet)
+    {
+        using JsonDocument doc = JsonDocument.Parse(BuildJson(configId, Gen));
+        JsonElement root = doc.RootElement;
+
+        Assert.Equal(unet, SingleNode(root, "UNETLoader").GetProperty("unet_name").GetString());
+        JsonElement clip = SingleNode(root, "CLIPLoader");
+        Assert.Equal("moss_image", clip.GetProperty("type").GetString());
+        Assert.Equal("qwen3-5-9b.safetensors", clip.GetProperty("clip_name").GetString());
+        Assert.Equal("flux2-vae-small.safetensors", SingleNode(root, "VAELoader").GetProperty("vae_name").GetString());
+
+        JsonElement slg = SingleNode(root, "SkipLayerGuidanceDiTSimple");
+        Assert.Equal("", slg.GetProperty("double_layers").GetString());
+        Assert.Equal("22", slg.GetProperty("single_layers").GetString());
+        Assert.Equal(0.0, slg.GetProperty("start_percent").GetDouble());
+        Assert.Equal(0.5, slg.GetProperty("end_percent").GetDouble());
+
+        JsonElement latent = SingleNode(root, "EmptyFlux2LatentImage");
+        Assert.Equal(1024, latent.GetProperty("width").GetInt32());
+        Assert.Equal(1024, latent.GetProperty("height").GetInt32());
+
+        JsonElement ks = SingleNode(root, "KSampler");
+        Assert.Equal("35", ks.GetProperty("model")[0].GetString());
+        Assert.Equal(25, ks.GetProperty("steps").GetInt32());
+        Assert.Equal(2.5, ks.GetProperty("cfg").GetDouble());
+        Assert.Equal("er_sde", ks.GetProperty("sampler_name").GetString());
+        Assert.Equal("simple", ks.GetProperty("scheduler").GetString());
+        Assert.Contains("\"blurry\"", root.GetRawText());
+    }
+
+    [Theory]
+    [InlineData(WorkflowParamKeys.SlgStart, 0.5)]
+    [InlineData(WorkflowParamKeys.SlgEnd, 0.0)]
+    [InlineData(WorkflowParamKeys.SlgLayers, "22, x")]
+    [InlineData(WorkflowParamKeys.SlgLayers, "-1")]
+    public void MossImage_refuses_malformed_skip_layer_guidance(string key, object value)
+    {
+        _ = Assert.Throws<RenderValidationException>(() =>
+            BuildJson("moss-image", Gen, new Dictionary<string, object?> { [key] = value }));
+    }
+
     [Fact]
     public void Flux2Dev_applies_flux_guidance()
     {
@@ -3765,4 +3905,10 @@ public sealed class WorkflowGraphTests
             $"{collisions.Count} settings row identity collision(s) — two configs render an identical (name, kind badge) row:\n"
             + string.Join("\n", collisions));
     }
+}
+
+/// <summary>The Qwen-Image 2.1 Turbo schedule exactly as <c>ManualSigmas</c> must receive it.</summary>
+internal static class QwenImage21TurboWire
+{
+    public const string Sigmas = "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0.0";
 }

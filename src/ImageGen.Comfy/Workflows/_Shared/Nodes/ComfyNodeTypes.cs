@@ -99,6 +99,7 @@ internal static class ComfyNodeTypes
     public const string LoadVideo = "LoadVideo";
     public const string LoraLoader = "LoraLoader";
     public const string LoraLoaderModelOnly = "LoraLoaderModelOnly";
+    public const string ManualSigmas = "ManualSigmas";
     public const string MaskComposite = "MaskComposite";
     public const string MaskToImage = "MaskToImage";
     public const string MiniMaxH3ImageToVideo = "MiniMaxH3ImageToVideo";
@@ -128,6 +129,7 @@ internal static class ComfyNodeTypes
     public const string SeedVR2LoadVAEModel = "SeedVR2LoadVAEModel";
     public const string SeedVR2VideoUpscaler = "SeedVR2VideoUpscaler";
     public const string SetLatentNoiseMask = "SetLatentNoiseMask";
+    public const string SkipLayerGuidanceDiTSimple = "SkipLayerGuidanceDiTSimple";
     public const string SketchKerasLines = "SketchKerasLines";
     public const string SplitSigmasDenoise = "SplitSigmasDenoise";
     public const string Step1XEditGenerate = "Step1XEditGenerate";

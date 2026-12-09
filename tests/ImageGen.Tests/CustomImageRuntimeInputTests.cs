@@ -28,6 +28,8 @@ public sealed class CustomImageRuntimeInputTests
         "krea2-refine",
         "mage-flow",
         "mage-flow-turbo",
+        "qwen-image-2-1",
+        "qwen-image-2-1-turbo",
     };
 
     public static IEnumerable<object[]> TargetConfigurationIds()
@@ -84,7 +86,7 @@ public sealed class CustomImageRuntimeInputTests
     }
 
     [Fact]
-    public void Runtime_input_matrix_keeps_all_seven_custom_families_in_scope()
+    public void Runtime_input_matrix_keeps_all_eight_custom_families_in_scope()
     {
         using WorkflowCatalog catalog = CreateCatalog();
         string[] registered = [.. catalog.AllConfigs()
@@ -99,6 +101,7 @@ public sealed class CustomImageRuntimeInputTests
         Assert.Contains("ideogram4", registered);
         Assert.Contains("krea2-refine", registered);
         Assert.Contains(registered, name => name is "mage-flow" or "mage-flow-turbo");
+        Assert.Contains(registered, name => name is "qwen-image-2-1" or "qwen-image-2-1-turbo");
     }
 
     private static string BuildJson(

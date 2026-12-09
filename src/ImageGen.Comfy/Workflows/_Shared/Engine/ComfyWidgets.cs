@@ -93,6 +93,21 @@ internal static class ComfyWidgets
         public const string QwenImage = "qwen_image";
     }
 
+    /// <summary>The text form of <c>ManualSigmas</c>' <c>sigmas</c> string. The node parses plain decimals only, so the
+    /// format is fixed-point: an exponent form such as <c>1E-05</c> must never be emitted.</summary>
+    internal static class SigmaList
+    {
+        public const string Format = "0.0################";
+        public const string Separator = ", ";
+    }
+
+    /// <summary>The block-index lists on <c>SkipLayerGuidanceDiTSimple</c>: comma-separated, empty = skip none.</summary>
+    internal static class LayerList
+    {
+        public const string None = "";
+        public const string Separator = ", ";
+    }
+
     /// <summary>The device and dtype defaults on Qwen-Image 2.1's prefix-KV-cache node.</summary>
     internal static class QwenImageCache
     {

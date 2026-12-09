@@ -41,6 +41,7 @@ using ImageGen.Comfy.Edit.PixelQuantizeVideo;
 using ImageGen.Comfy.Edit.PixelVideo;
 using ImageGen.Comfy.Edit.QwenImageEdit;
 using ImageGen.Comfy.Edit.QwenImage21Edit;
+using ImageGen.Comfy.Edit.QwenImage21TurboEdit;
 using ImageGen.Comfy.Edit.QwenImageEditInpaint;
 using ImageGen.Comfy.Edit.QwenImageInpaint;
 using ImageGen.Comfy.Edit.QwenImageOutpaint;
@@ -75,12 +76,14 @@ using ImageGen.Comfy.Generation.MageFlow;
 using ImageGen.Comfy.Generation.MageFlowTurbo;
 using ImageGen.Comfy.Generation.MiniMaxH3Image;
 using ImageGen.Comfy.Generation.MiniMaxH3T2V;
+using ImageGen.Comfy.Generation.MossImage;
 using ImageGen.Comfy.Generation.PhotAnima;
 using ImageGen.Comfy.Generation.PixelAnima;
 using ImageGen.Comfy.Generation.PixelDiT;
 using ImageGen.Comfy.Generation.PonyV6;
 using ImageGen.Comfy.Generation.QwenImage;
 using ImageGen.Comfy.Generation.QwenImage21;
+using ImageGen.Comfy.Generation.QwenImage21Turbo;
 using ImageGen.Comfy.Generation.Sd15;
 using ImageGen.Comfy.Generation.Sd21;
 using ImageGen.Comfy.Generation.Sd35Medium;
@@ -129,6 +132,8 @@ public static class WorkflowRegistration
         // 24GB-tier generation models
         _ = services.AddSingleton<IWorkflow, QwenImageWorkflow>();
         _ = services.AddSingleton<IWorkflow, QwenImage21Workflow>();   // unified 7B T2I/editor; native RGBA VAE
+        _ = services.AddSingleton<IWorkflow, QwenImage21TurboWorkflow>();  // same graph on the Turbo checkpoint's literal 8-step sigma schedule
+        _ = services.AddSingleton<IWorkflow, MossImageWorkflow>();     // MOSS-Image SFT/Base T2I: txt2img topology + skip-layer guidance
         _ = services.AddSingleton<IWorkflow, MiniMaxH3ImageWorkflow>();  // MiniMax-H3-Image T2I: distilled 6-step, no CFG
         _ = services.AddSingleton<IWorkflow, Flux2DevWorkflow>();
         _ = services.AddSingleton<IWorkflow, HiDreamWorkflow>();
@@ -143,6 +148,7 @@ public static class WorkflowRegistration
         // Edit (image + instruction)
         _ = services.AddSingleton<IWorkflow, QwenImageEditWorkflow>();
         _ = services.AddSingleton<IWorkflow, QwenImage21EditWorkflow>();
+        _ = services.AddSingleton<IWorkflow, QwenImage21TurboEditWorkflow>();  // same editor on the Turbo checkpoint's 8-step schedule
         _ = services.AddSingleton<IWorkflow, MiniMaxH3ImageEditWorkflow>();  // same checkpoint: edit + up to 15 references
         _ = services.AddSingleton<IWorkflow, QwenRapidAioWorkflow>();
         _ = services.AddSingleton<IWorkflow, MageFlowEditWorkflow>();       // Mage-Flow-Edit (RL) instruction editing (TextEncodeMageFlowEdit + references)

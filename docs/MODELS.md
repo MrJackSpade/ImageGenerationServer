@@ -1,6 +1,6 @@
 # Supported models
 
-**123 models, 174 presets.** Generated from `configurations/workflows/` by `tools/gen-models-doc.py` — edit the catalogue, not this file.
+**127 models, 178 presets.** Generated from `configurations/workflows/` by `tools/gen-models-doc.py` — edit the catalogue, not this file.
 
 A model can appear in more than one section: the same weights that generate a picture often also redraw one or drive an effect.
 
@@ -43,6 +43,8 @@ Type a prompt, get a picture.
 | **Mage-Flow** | Microsoft's compact 4B text-to-image model at native resolution (512-2048 per side, any aspect including extreme 4:1). | [Hugging Face](https://huggingface.co/Comfy-Org/Mage-Flow) |
 | **Mage-Flow Turbo** | Few-step distilled Mage-Flow: 4 steps, cfg 1, ~0.6 s/image at 1024x1024 on an A100. | [Hugging Face](https://huggingface.co/Comfy-Org/Mage-Flow) |
 | **MiniMax-H3-Image** | MiniMax's unified text-to-image and editing model. | [Hugging Face](https://huggingface.co/Comfy-Org/MiniMax-H3-Image) |
+| **MOSS-Image** | OpenMOSS's Apache-licensed 5B model, the post-trained (SFT) release: strong English/Chinese text rendering and layout, long prompts, and notably good hands, in photographic and anime styles. | [Hugging Face](https://huggingface.co/Comfy-Org/MOSS-Image) |
+| **MOSS-Image Base** | The MOSS-Image foundation checkpoint with no post-training: more varied, less polished than SFT, and the checkpoint community LoRAs are trained on. | [Hugging Face](https://huggingface.co/Comfy-Org/MOSS-Image) |
 | **Photanima** 🏷 | Photographic finetune of Anima Base v1.0 (same 2B architecture), trained ~45k steps on ~2000 highly-aesthetic photos. | [Civitai](https://civitai.com/models/2645333/photanima) |
 | **Pixelanima** 🏷 | Pixel-art GENERATION with Anima: the per-step pixel-manifold projection clamps the x0 estimate onto a fixed grid+palette every denoise step while Anima (the highest-quality anime model here) authors… | [Hugging Face](https://huggingface.co/circlestone-labs/Anima) |
 | **PixelDiT 1300M** | NVIDIA PixelDiT-1300M. | [Hugging Face](https://huggingface.co/Comfy-Org/PixelDiT) |
@@ -50,6 +52,7 @@ Type a prompt, get a picture.
 | **Qwen Rapid** | Uncensored, distilled all-in-one editor on the same 20B Qwen-Image-Edit base. | [Hugging Face](https://huggingface.co/Phr00t/Qwen-Image-Edit-Rapid-AIO) |
 | **Qwen-Image** | The 20B Qwen-Image text-to-image base (Q6_K on 24 GB). | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) |
 | **Qwen-Image 2.1** | Qwen's compact unified generation/editing model. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) |
+| **Qwen-Image 2.1 Turbo** | Qwen-Image 2.1 in 8 steps: the same typography, portraits and native transparent PNGs as the base model, sampled on Turbo's own fixed schedule at CFG 1. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) |
 | **Qwen-Image 2512** | The December 2025 refresh of Qwen-Image (Q8_0 on 24 GB). | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) |
 | **SDXL 1.0** | High-quality native-1024 base with strong prompt adherence and composition; the standard general-purpose foundation. | [Hugging Face](https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0) |
 | **Stable Diffusion 1.5** | Lightweight, fast workhorse with the biggest LoRA/ControlNet ecosystem; lower native resolution and weaker prompt adherence than modern models. | [Hugging Face](https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive) |
@@ -98,6 +101,7 @@ Take an existing image and change it. Multi-turn: each edit builds on the last.
 | **Photo** | Upscale photographic and real-world images through Nomos2's high-quality DAT2 network. | [Hugging Face](https://huggingface.co/Phips/4xNomos2_hq_dat2) |
 | **Qwen-Image** ×2 | Regenerate a PAINTED region of an image with base Qwen-Image driven by the InstantX inpainting ControlNet. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI) |
 | **Qwen-Image 2.1 Edit** | The same Qwen-Image 2.1 checkpoint edits an image with up to nine additional references, preserves people/products, supports local visual annotations, and can create or edit transparent layers. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) |
+| **Qwen-Image 2.1 Turbo Edit** | The Qwen-Image 2.1 editor in 8 steps: up to nine additional references, identity/product preservation, visual annotations, and transparent layers, on Turbo's own fixed schedule at CFG 1. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) |
 | **Qwen-Image-Edit** | Clean instruction editor on the 20B Qwen-Image base. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI) |
 | **Qwen-Image-Edit (masked)** | Paint a region, give an instruction, and optionally attach reference images — the Qwen edit runs only inside the mask and everything outside is composited back untouched. | [Hugging Face](https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI) |
 | **SeedVR2** | Restore and upscale an image through SeedVR2's one-step diffusion transformer. | [Hugging Face](https://huggingface.co/Comfy-Org/SeedVR2) |

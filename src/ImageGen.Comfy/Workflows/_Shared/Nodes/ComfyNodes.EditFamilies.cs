@@ -35,6 +35,31 @@ public sealed record SamplerCustomAdvanced : ComfyNode
     public static Output<Slot.Latent> Out(string id) => new(id, 0);
 }
 
+/// <summary>A literal sigma schedule (ComfyUI core) for <see cref="SamplerCustomAdvanced"/> — the schedule a distilled
+/// checkpoint was trained to sample on, given verbatim rather than derived from a scheduler name and step count. The
+/// node parses the string itself, so it carries plain decimal numbers separated by commas. Output 0 = sigmas.</summary>
+public sealed record ManualSigmas : ComfyNode
+{
+    internal override string ClassType => ComfyNodeTypes.ManualSigmas;
+    [JsonPropertyName("sigmas")] public required string Sigmas { get; init; }
+    public static Output<Slot.Sigmas> Out(string id) => new(id, 0);
+}
+
+/// <summary>Skip-layer guidance for single/double-stream DiTs (ComfyUI core): on the negative branch, the listed blocks
+/// are skipped between <c>start_percent</c> and <c>end_percent</c> of the schedule, sharpening structure the way the
+/// model's authors tuned it. Layer lists are comma-separated block indices; an empty list skips none of that kind.
+/// Output 0 = the patched model.</summary>
+public sealed record SkipLayerGuidanceDiTSimple : ComfyNode
+{
+    internal override string ClassType => ComfyNodeTypes.SkipLayerGuidanceDiTSimple;
+    [JsonPropertyName("model")] public required Output<Slot.Model> Model { get; init; }
+    [JsonPropertyName("double_layers")] public required string DoubleLayers { get; init; }
+    [JsonPropertyName("single_layers")] public required string SingleLayers { get; init; }
+    [JsonPropertyName("start_percent")] public required double StartPercent { get; init; }
+    [JsonPropertyName("end_percent")] public required double EndPercent { get; init; }
+    public static Output<Slot.Model> Out(string id) => new(id, 0);
+}
+
 /// <summary>An empty Flux.2 latent whose width/height are WIRED from another node's int outputs (e.g.
 /// <see cref="GetImageSize"/>), sized to the scaled source so the edit output matches its input's dimensions.</summary>
 public sealed record EmptyFlux2LatentImage : ComfyNode
