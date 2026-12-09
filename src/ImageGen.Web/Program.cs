@@ -490,27 +490,8 @@ public partial class Program
         _ = app.MapControllers();
         app.MapImageGenApi();   // /api (client actions) + /forge (render backend)
 
-        // Ops/deploy drain probe (anonymous, root — like a health check). Reports how much render work is in flight so a
-        // deploy can wait it out before stopping the app. Slots merely waiting re-hydrate and resume, so the gate keys
-        // on work in flight, not queue depth. Exposes only counts — no prompts, no user data.
-        _ = app.MapGet(Routes.DrainStatus, (RenderOrchestrator queue) =>
-        {
-            WorkloadSnapshot w = queue.Workload();
-            return (Task)Results.Ok(new
-            {
-                activeJobs = w.ActiveJobs,
-                // What the drain waits out: the slot the worker holds, from pick to resolution. Broader than "on the GPU" on
-                // purpose — stopping mid-prompt-build, or while the backend has the prompt queued, orphans it just as badly.
-                inFlightSlots = w.InFlightSlots,
-                // The legacy name the deploy script keys on, kept identical to inFlightSlots and never dropped: a deploy runs
-                // the NEW script against the OLD app and vice-versa, and a script reading a field this payload no longer had
-                // would read 0 and stop the app mid-render.
-                runningSlots = w.InFlightSlots,
-                // On the GPU right now — the narrow fact a user is shown as "running" (0 or 1).
-                executingSlots = w.ExecutingSlots,
-                queuedSlots = w.WaitingSlots,
-            });
-        });
+        // Ops/deploy drain probe (anonymous, root — like a health check); see DrainStatus for the payload contract.
+        _ = app.MapGet(Routes.DrainStatus, (RenderOrchestrator queue) => TypedResults.Ok(DrainStatus.From(queue.Workload())));
 
         // Start, then print an address a person can actually click. Kestrel's own line reports the BIND address, and
         // http://0.0.0.0:8080 is not a thing you can open — it means "every interface", and pasting it into a browser
