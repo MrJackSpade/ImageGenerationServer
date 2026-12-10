@@ -5,5 +5,43 @@ Does: Adds one of the edit paths where you describe the change you want -- "make
 Target: custom_nodes/ComfyUI-JoyAI-Image-Edit
 Source: https://github.com/judian17/ComfyUI-JoyAI-Image-Edit.git
 Rev: c9347d8652ee5a841dbe3611b6abd9e69aa67dcd
-Why: judian17's instruction-driven image edit nodes, one of the edit paths the catalogue offers. Run unmodified.
+Why: judian17's instruction-driven image edit nodes, one of the edit paths the catalogue offers. The pack wraps
+ comfy.sd.load_text_encoder_state_dicts with a fixed keyword list, so when ComfyUI v0.48 added tokenizer_data
+ every CLIPLoader in the renderer failed with "unexpected keyword argument". The wrapper now passes through any
+ keyword it does not use itself, and its JoyImage branch keeps the tokenizer_data it is given.
 ---
+diff --git a/__init__.py b/__init__.py
+index 4156947..b426b2e 100644
+--- a/__init__.py
++++ b/__init__.py
+@@ -146,9 +146,13 @@ def _patch_sd_load_te():
+ 
+     _original_load_te = comfy.sd.load_text_encoder_state_dicts
+ 
++    # **kwargs: ComfyUI grows this function's keyword arguments (v0.48 added tokenizer_data). A fixed list here
++    # makes every CLIPLoader in the renderer fail with "unexpected keyword argument", so anything this wrapper does
++    # not use itself is passed through untouched.
+     def patched_load_text_encoder_state_dicts(
+         state_dicts=None, embedding_directory=None,
+         clip_type=None, model_options=None, disable_dynamic=False,
++        **kwargs,
+     ):
+         if state_dicts is None:
+             state_dicts = []
+@@ -183,7 +187,7 @@ def _patch_sd_load_te():
+                 # instantiates the model, wraps it in a ModelPatcher, and
+                 # exposes the `.patcher` that load_clip expects.
+                 parameters = comfy.utils.calculate_parameters(sd)
+-                tokenizer_data = {}
++                tokenizer_data = dict(kwargs.get("tokenizer_data") or {})
+                 clip = comfy.sd.CLIP(
+                     clip_target,
+                     embedding_directory=embedding_directory,
+@@ -202,6 +206,7 @@ def _patch_sd_load_te():
+             clip_type=clip_type,
+             model_options=model_options,
+             disable_dynamic=disable_dynamic,
++            **kwargs,
+         )
+ 
+     comfy.sd.load_text_encoder_state_dicts = patched_load_text_encoder_state_dicts
