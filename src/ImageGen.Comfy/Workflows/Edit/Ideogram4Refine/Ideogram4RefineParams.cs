@@ -17,6 +17,8 @@ public sealed record Ideogram4RefineParams
     [Range(-10.0, 10.0)] public required double Mu { get; init; }
     [JsonPropertyName(WorkflowParamKeys.Std)]
     [Range(0.1, 5.0)] public required double Std { get; init; }
+    [JsonPropertyName(WorkflowParamKeys.Alpha)]
+    [Range(0.0, 2.0)] public required double Alpha { get; init; }
     [JsonPropertyName(WorkflowParamKeys.Sampler)] public required string Sampler { get; init; }
     [JsonPropertyName(WorkflowParamKeys.Denoise)]
     [Range(ParamBounds.DenoiseMin, ParamBounds.DenoiseMax)] public required double Denoise { get; init; }

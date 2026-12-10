@@ -58,6 +58,8 @@ internal static class ComfyNodeTypes
     public const string HunyuanVideo15SuperResolution = "HunyuanVideo15SuperResolution";
     public const string IPAdapter = "IPAdapter";
     public const string IPAdapterUnifiedLoader = "IPAdapterUnifiedLoader";
+    public const string Ideogram46MagicPrompt = "Ideogram46MagicPrompt";
+    public const string Ideogram46Snapback = "Ideogram46Snapback";
     public const string Ideogram4CorrectionPatch = "Ideogram4CorrectionPatch";
     public const string Ideogram4Scheduler = "Ideogram4Scheduler";
     public const string ImageBatch = "ImageBatch";
@@ -115,6 +117,7 @@ internal static class ComfyNodeTypes
     public const string QuadrupleCLIPLoader = "QuadrupleCLIPLoader";
     public const string RandomNoise = "RandomNoise";
     public const string ReferenceLatent = "ReferenceLatent";
+    public const string ReferenceMultiLatent = "ReferenceMultiLatent";
     public const string RepeatLatentBatch = "RepeatLatentBatch";
     /// <summary>RunningHub custom-node pipeline (DreamOmni2) — its class_types carry spaces, so the const name is a sanitized form.</summary>
     public const string RunningHubDreamOmni2EditPipeline = "RunningHub DreamOmni2 Edit Pipeline";

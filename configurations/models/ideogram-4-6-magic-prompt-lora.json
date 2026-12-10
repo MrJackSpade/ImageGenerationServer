@@ -1,0 +1,9 @@
+{
+  "id": "ideogram-4-6-magic-prompt-lora",
+  "kind": "lora",
+  "label": "Ideogram 4.6 Magic Prompt",
+  "match": [
+    "ideogram[-_. ]?4[-_. ]6[-_. ]?magic[-_. ]?prompt"
+  ],
+  "page": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/tree/main/loras"
+}

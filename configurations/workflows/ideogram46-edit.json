@@ -1,0 +1,175 @@
+{
+  "id": "ideogram46-edit",
+  "workflow": "ideogram46-edit",
+  "friendly_name": "Ideogram 4.6 Edit",
+  "default": false,
+  "requirements": {
+    "checkpoint": "ideogram-4-6",
+    "text_encoders": [
+      "qwen3vl-8b-boogu"
+    ],
+    "vae": "flux2-vae",
+    "extra": [
+      "ideogram-4-6-magic-prompt-lora"
+    ]
+  },
+  "params": {
+    "edit_quality": {
+      "value": "Medium",
+      "visibility": "hidden"
+    },
+    "edit_quality_low_mp": {
+      "value": 1.0,
+      "visibility": "locked",
+      "min": 0.07,
+      "max": 16.0,
+      "step": 0.01
+    },
+    "edit_quality_medium_mp": {
+      "value": 2.0,
+      "visibility": "locked",
+      "min": 0.07,
+      "max": 16.0,
+      "step": 0.01
+    },
+    "edit_quality_high_mp": {
+      "value": 4.0,
+      "visibility": "locked",
+      "min": 0.07,
+      "max": 16.0,
+      "step": 0.01
+    },
+    "megapixels": {
+      "value": 2.0,
+      "visibility": "hidden"
+    },
+    "seed": {
+      "value": 0,
+      "visibility": "hidden"
+    },
+    "steps": {
+      "value": 12,
+      "visibility": "hidden"
+    },
+    "mu": {
+      "value": 1.25,
+      "visibility": "hidden"
+    },
+    "std": {
+      "value": 2.25,
+      "visibility": "hidden"
+    },
+    "alpha": {
+      "value": 0.25,
+      "visibility": "hidden"
+    },
+    "sampler": {
+      "value": "euler",
+      "visibility": "hidden"
+    },
+    "magic_prompt": {
+      "value": true,
+      "visibility": "exposed"
+    },
+    "magic_prompt_lora": "ideogram-4-6-magic-prompt-lora",
+    "magic_prompt_max_length": {
+      "value": 8192,
+      "visibility": "hidden"
+    },
+    "magic_prompt_temperature": {
+      "value": 0.7,
+      "visibility": "hidden"
+    },
+    "magic_prompt_top_k": {
+      "value": 20,
+      "visibility": "hidden"
+    },
+    "magic_prompt_top_p": {
+      "value": 0.8,
+      "visibility": "hidden"
+    },
+    "snapback": {
+      "value": true,
+      "visibility": "exposed"
+    },
+    "snapback_threshold": {
+      "value": 15.0,
+      "visibility": "hidden"
+    },
+    "snapback_blur": {
+      "value": 8.0,
+      "visibility": "hidden"
+    },
+    "snapback_feather": {
+      "value": 60.0,
+      "visibility": "hidden"
+    },
+    "snapback_shade_match": {
+      "value": true,
+      "visibility": "hidden"
+    },
+    "reference_max": {
+      "value": 4,
+      "visibility": "hidden"
+    }
+  },
+  "card": {
+    "architecture": "Ideogram 4.6 Dev — 9.3B single-stream flow DiT with VAE reference-latent tokens (ReferenceMultiLatent), guidance-free 12-step sampling, Qwen3-VL 8B encoder, Flux.2 VAE; magic-prompt edit captions and pixel snapback",
+    "summary": "Ideogram's precise editor: describe one change and it keeps the rest — recolours, material swaps, lettering revisions, restyles — and can pull a subject, product or style from attached references. Snapback restores every pixel the edit did not change, so results can be edited again without drift.",
+    "use_cases": [
+      "precise instruction edits that leave the rest untouched",
+      "revising in-image text and lettering",
+      "recolours and material swaps",
+      "combining a subject, product or style from references"
+    ],
+    "nsfw_capable": "limited (safety-aligned)",
+    "commercial_use": "restricted (Ideogram 4.6 Non-Commercial Model Agreement: commercial use only under US$1M total annual revenue; hosting as a service needs a separate agreement)",
+    "pick_when": "You want one precise change made and everything else kept exactly, especially on text and design work.",
+    "prompt": {
+      "format": "instruction",
+      "guidance": "Describe the change, not the whole picture, and say what must not move. Refer to attachments by position: the source is image 1, attachments are image 2 onward.",
+      "example": "Change the jacket to a forest-green wool coat with a cream scarf; keep her face, pose, hair and the background unchanged.",
+      "overview": "Image 1 is the picture being edited and sets the canvas; up to four attachments become images 2-5. The magic prompt reads every picture and writes the edit caption; the VAE encodes each as a reference.",
+      "instructions": "One change per run. Name what stays the same. Refer to each attachment as \"image 2\", \"image 3\"... in upload order. Quote literal text to write. 12 steps, no CFG; snapback (threshold 15, blur 8, feather 60, shade match) restores unedited pixels.",
+      "do": [
+        "Describe only the change",
+        "Say what must stay the same",
+        "Refer to attachments as image 2, image 3..."
+      ],
+      "dont": [
+        "Ask for several unrelated changes at once",
+        "Expect a negative prompt to act (no CFG)",
+        "Expect subtle whole-image restyles to survive snapback — turn it off for those"
+      ],
+      "negative_guidance": "Not supported: 4.6 samples without classifier-free guidance.",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev ; https://github.com/ideogram-oss/ideogram4.6/blob/main/docs/prompting.md"
+    },
+    "negative": {
+      "supported": false,
+      "note": "Guidance-free: one transformer pass per step."
+    },
+    "speed": {
+      "class": "medium",
+      "note": "12 guidance-free steps; each reference adds latent tokens, and the magic prompt adds a Qwen3-VL vision pass.",
+      "measured_note": "Not yet benchmarked on this box."
+    },
+    "ui_help": {
+      "note": "Upload the picture to edit, then optional references. Describe one change; call attachments image 2, image 3, etc.",
+      "good_for": "precise edits that keep everything else, text and design revisions"
+    },
+    "edit_use_cases": [
+      "precise single-change instruction editing with pixel snapback, and multi-reference composition"
+    ],
+    "reference": {
+      "max": 4,
+      "hint": "The source is image 1; attachments are image 2 through image 5. Name them by position in the instruction."
+    }
+  },
+  "resolution": {
+    "min_w": 256,
+    "min_h": 256,
+    "max_w": 4096,
+    "max_h": 4096,
+    "step": 32
+  }
+}

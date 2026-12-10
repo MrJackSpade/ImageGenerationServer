@@ -6,6 +6,7 @@ namespace ImageGen.Comfy;
 /// rather than failing). These are programmatic tokens, not UI text; a control's human label lives on the ParamSpec.</summary>
 internal static class WorkflowParamKeys
 {
+    public const string Alpha = "alpha";
     public const string AlphaCut = "alpha_cut";
     public const string Aspect = "aspect";
     public const string AttentionMode = "attention_mode";
@@ -84,6 +85,12 @@ internal static class WorkflowParamKeys
     public const string Lora = "lora";
     public const string LoraStrength = "lora_strength";
     public const string MadK = "mad_k";
+    public const string MagicPrompt = "magic_prompt";
+    public const string MagicPromptLora = "magic_prompt_lora";
+    public const string MagicPromptMaxLength = "magic_prompt_max_length";
+    public const string MagicPromptTemperature = "magic_prompt_temperature";
+    public const string MagicPromptTopK = "magic_prompt_top_k";
+    public const string MagicPromptTopP = "magic_prompt_top_p";
     public const string MaskBlur = "mask_blur";
     public const string MaskBottomPct = "mask_bottom_pct";
     public const string MaskGrow = "mask_grow";
@@ -146,6 +153,11 @@ internal static class WorkflowParamKeys
     public const string SlgLayers = "slg_layers";
     public const string SlgStart = "slg_start";
     public const string SnapResolution = "snap_resolution";
+    public const string Snapback = "snapback";
+    public const string SnapbackBlur = "snapback_blur";
+    public const string SnapbackFeather = "snapback_feather";
+    public const string SnapbackShadeMatch = "snapback_shade_match";
+    public const string SnapbackThreshold = "snapback_threshold";
     public const string SparsectrlEnd = "sparsectrl_end";
     public const string SparsectrlName = "sparsectrl_name";
     public const string SparsectrlStrength = "sparsectrl_strength";

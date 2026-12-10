@@ -1,6 +1,6 @@
 # Supported models
 
-**127 models, 178 presets.** Generated from `configurations/workflows/` by `tools/gen-models-doc.py` — edit the catalogue, not this file.
+**129 models, 180 presets.** Generated from `configurations/workflows/` by `tools/gen-models-doc.py` — edit the catalogue, not this file.
 
 A model can appear in more than one section: the same weights that generate a picture often also redraw one or drive an effect.
 
@@ -37,6 +37,7 @@ Type a prompt, get a picture.
 | **HunyuanImage 2.1 Full** | The full (non-distilled) HunyuanImage 2.1: ~50 steps at cfg ~3.5 for maximum fidelity and prompt adherence. | [Hugging Face](https://huggingface.co/Comfy-Org/HunyuanImage_2.1_ComfyUI) |
 | **Ideogram 4** | Ideogram's open text-to-image model, renowned for best-in-class typography/text rendering and prompt adherence. | [Hugging Face](https://huggingface.co/Comfy-Org/Ideogram-4) |
 | **Ideogram 4 NL** | Ideogram's open text-to-image model, renowned for best-in-class typography/text rendering and prompt adherence. | [Hugging Face](https://huggingface.co/Comfy-Org/Ideogram-4) |
+| **Ideogram 4.6** | Ideogram's open 4.6 model: strong typography, layout and prompt adherence from one model with no CFG, so it is lighter than Ideogram 4's two-model guidance. | [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) · [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/tree/main/loras) |
 | **Krea 2** | Krea's open aesthetic-first text-to-image model (RAW base variant). | [Hugging Face](https://huggingface.co/Comfy-Org/Krea-2) |
 | **Krea 2 Turbo** | Distilled few-step (8-step) version of Krea 2 with the same polished aesthetic at a fraction of the cost. | [Hugging Face](https://huggingface.co/Comfy-Org/Krea-2) |
 | **Lumina-Image 2.0** | 2.6B flow DiT with a Gemma-2 LLM encoder; strong text-image alignment and a distinctive system-prompt mechanism for setting style/role. | [Hugging Face](https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged) |
@@ -89,6 +90,7 @@ Take an existing image and change it. Multi-turn: each edit builds on the last.
 | **FLUX.2-Klein 4B Base** | Reinterpret an entire existing image through FLUX.2-Klein 4B using a prompt — the source is used as the init latent and re-sampled at a partial denoise with NO mask, so the composition is kept but… | [Hugging Face](https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B) |
 | **FLUX.2-Klein 9B** ×2 | Higher-quality Klein with best-in-family complex-prompt handling; non-commercial. | [Hugging Face](https://huggingface.co/black-forest-labs/FLUX.2-klein-9B) |
 | **Ideogram 4** | Refine or redraw an existing image through Ideogram 4. | [Hugging Face](https://huggingface.co/Comfy-Org/Ideogram-4) |
+| **Ideogram 4.6 Edit** | Ideogram's precise editor: describe one change and it keeps the rest — recolours, material swaps, lettering revisions, restyles — and can pull a subject, product or style from attached references. | [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy) · [Hugging Face](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/tree/main/loras) |
 | **Krea 2 (Base + Turbo Polish)** | Best-of-both Krea 2: the RAW base gives strong prompt adherence and composition at real CFG, then the distilled Turbo polishes texture and aesthetic over the base latent in a few steps. | [Hugging Face](https://huggingface.co/Comfy-Org/Krea-2) |
 | **Krea 2 AnyPaint** ×2 | Arbitrary-mask inpainting on Krea 2 Turbo. | [Hugging Face](https://huggingface.co/Comfy-Org/Krea-2) · [Hugging Face](https://huggingface.co/yijunwang2/krea2-anypaint) |
 | **Krea 2 Turbo** | Polish any existing image through Krea 2 Turbo — the source is VAE-encoded to the init latent and re-sampled at a partial denoise with NO mask, so the composition is kept while Turbo reworks texture… | [Hugging Face](https://huggingface.co/Comfy-Org/Krea-2) |

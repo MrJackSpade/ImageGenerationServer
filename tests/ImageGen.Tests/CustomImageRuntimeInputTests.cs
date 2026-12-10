@@ -25,6 +25,7 @@ public sealed class CustomImageRuntimeInputTests
         "sd35-large-tri",
         "hunyuanimage21",
         "ideogram4",
+        "ideogram46",
         "krea2-refine",
         "mage-flow",
         "mage-flow-turbo",
@@ -58,7 +59,9 @@ public sealed class CustomImageRuntimeInputTests
         Assert.NotEqual(baseline, withLora);
         using (JsonDocument loraGraph = JsonDocument.Parse(withLora))
         {
-            JsonProperty lora = Assert.Single(NodesOfType(loraGraph, "LoraLoader"));
+            // Only the composer's LoRA: a graph may carry its own preset LoRA (Ideogram 4.6's magic prompt).
+            JsonProperty lora = Assert.Single(NodesOfType(loraGraph, "LoraLoader"),
+                node => node.Value.GetProperty("inputs").GetProperty("lora_name").GetString() == TestValues.Lora);
             JsonElement inputs = lora.Value.GetProperty("inputs");
             Assert.Equal(TestValues.Lora, inputs.GetProperty("lora_name").GetString());
             Assert.Equal(0.73, inputs.GetProperty("strength_model").GetDouble());

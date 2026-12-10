@@ -24,6 +24,7 @@ public sealed class Ideogram4Workflow : Txt2ImgWorkflow<Ideogram4Params>
         new() { Key = WorkflowParamKeys.CfgOverride, Type = ParamType.Double, Min = 1,   Max = 30, Label = "Late-step CFG" },
         new() { Key = WorkflowParamKeys.Mu,          Type = ParamType.Double, Min = -10, Max = 10, Label = "Schedule shift (mu)" },
         new() { Key = WorkflowParamKeys.Std,         Type = ParamType.Double, Min = 0.1, Max = 5,  Label = "Schedule spread (std)" },
+        new() { Key = WorkflowParamKeys.Alpha,       Type = ParamType.Double, Min = 0,   Max = 2,  Label = "Schedule resolution shift (alpha)" },
     ];
 
     protected override ComfyWorkflowGraph Build(Ideogram4Params p, ResolvedRequirements req, WorkflowInputs inputs)
@@ -65,7 +66,7 @@ public sealed class Ideogram4Workflow : Txt2ImgWorkflow<Ideogram4Params>
         };
 
         g[Nodes.Latent] = new EmptyLatent(ComfyNodeTypes.EmptyFlux2LatentImage) { Width = w, Height = h, BatchSize = 1 };
-        g[Ideogram4WorkflowNodes.Sigmas] = new Ideogram4Scheduler { Steps = p.Steps, Width = w, Height = h, Mu = p.Mu, Std = p.Std };
+        g[Ideogram4WorkflowNodes.Sigmas] = new Ideogram4Scheduler { Steps = p.Steps, Width = w, Height = h, Mu = p.Mu, Std = p.Std, Alpha = p.Alpha };
         g[Ideogram4WorkflowNodes.SamplerSelect] = new KSamplerSelect { SamplerName = ComfyGraph.MapSampler(p.Sampler) };
         g[Ideogram4WorkflowNodes.Noise] = new RandomNoise { NoiseSeed = ComfyGraph.Seed(p.Seed) };
         g[Ideogram4WorkflowNodes.Sampler] = new SamplerCustomAdvanced

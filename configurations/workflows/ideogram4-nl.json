@@ -50,6 +50,10 @@
       "value": 1.75,
       "visibility": "hidden"
     },
+    "alpha": {
+      "value": 0.5,
+      "visibility": "hidden"
+    },
     "sampler": {
       "value": "euler",
       "visibility": "hidden"

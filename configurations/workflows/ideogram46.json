@@ -1,0 +1,146 @@
+{
+  "id": "ideogram46",
+  "workflow": "ideogram46",
+  "friendly_name": "Ideogram 4.6",
+  "default": false,
+  "requirements": {
+    "checkpoint": "ideogram-4-6",
+    "text_encoders": [
+      "qwen3vl-8b-boogu"
+    ],
+    "vae": "flux2-vae",
+    "extra": [
+      "ideogram-4-6-magic-prompt-lora"
+    ]
+  },
+  "params": {
+    "seed": {
+      "value": 0,
+      "visibility": "hidden"
+    },
+    "megapixels": {
+      "value": 1.98,
+      "visibility": "hidden"
+    },
+    "loader": "unet",
+    "clip_type": "ideogram4",
+    "latent": "flux2",
+    "steps": {
+      "value": 12,
+      "visibility": "hidden"
+    },
+    "mu": {
+      "value": 1.25,
+      "visibility": "hidden"
+    },
+    "std": {
+      "value": 2.25,
+      "visibility": "hidden"
+    },
+    "alpha": {
+      "value": 0.25,
+      "visibility": "hidden"
+    },
+    "sampler": {
+      "value": "euler",
+      "visibility": "hidden"
+    },
+    "scheduler": {
+      "value": "simple",
+      "visibility": "hidden"
+    },
+    "magic_prompt": {
+      "value": true,
+      "visibility": "exposed"
+    },
+    "magic_prompt_lora": "ideogram-4-6-magic-prompt-lora",
+    "magic_prompt_max_length": {
+      "value": 8192,
+      "visibility": "hidden"
+    },
+    "magic_prompt_temperature": {
+      "value": 0.7,
+      "visibility": "hidden"
+    },
+    "magic_prompt_top_k": {
+      "value": 20,
+      "visibility": "hidden"
+    },
+    "magic_prompt_top_p": {
+      "value": 0.8,
+      "visibility": "hidden"
+    },
+    "width": {
+      "value": 1440,
+      "visibility": "hidden"
+    },
+    "height": {
+      "value": 1440,
+      "visibility": "hidden"
+    },
+    "negative_supported": false,
+    "aspect": {
+      "square": [
+        1440,
+        1440
+      ],
+      "landscape": [
+        1760,
+        1184
+      ],
+      "portrait": [
+        1184,
+        1760
+      ]
+    }
+  },
+  "card": {
+    "architecture": "Ideogram 4.6 Dev — 9.3B single-stream flow DiT, guidance-free (BasicGuider, 12 steps, Ideogram4Scheduler mu 1.25 / std 2.25 / alpha 0.25), Qwen3-VL 8B encoder, Flux.2 VAE; int8 ConvRot or bf16; optional Qwen3-VL magic-prompt LoRA",
+    "summary": "Ideogram's open 4.6 model: strong typography, layout and prompt adherence from one model with no CFG, so it is lighter than Ideogram 4's two-model guidance. The magic prompt rewrites a short prompt into the structured JSON caption the model was trained on before rendering.",
+    "use_cases": [
+      "legible in-image text, logos, posters, typography",
+      "strong prompt adherence and layout control",
+      "design/marketing imagery up to 4K"
+    ],
+    "nsfw_capable": "limited (safety-aligned)",
+    "commercial_use": "restricted (Ideogram 4.6 Non-Commercial Model Agreement: commercial use only under US$1M total annual revenue; hosting as a service needs a separate agreement)",
+    "pick_when": "You want Ideogram's typography and layout in one guidance-free pass, at up to 4K.",
+    "prompt": {
+      "format": "natural_language",
+      "guidance": "Describe the image; put words to print in quotes and say where they sit. The magic prompt expands this into Ideogram's JSON caption. Turn it off to send a hand-written JSON caption or exact copy as written.",
+      "example": "A minimal concert poster, the words \"NIGHT SHIFT\" huge in condensed white type across the top, a lone saxophonist in silhouette against #FF5A1F, short standfirst \"Live at the Arcade, 9 PM\" at the bottom",
+      "instructions": "Write descriptive natural language. Quote every literal string and state its placement; give hex codes rather than colour names; two to four big words over a short standfirst renders best. 12 steps, no CFG, Ideogram4Scheduler (mu 1.25, std 2.25, alpha 0.25), euler. Native ~2 MP; up to 4096x4096 total.",
+      "do": [
+        "Quote literal on-image text and say where it goes",
+        "Give colours as hex codes",
+        "Turn the magic prompt off for exact JSON captions"
+      ],
+      "dont": [
+        "Expect a negative prompt to apply (no CFG)",
+        "Write long paragraphs of body copy"
+      ],
+      "negative_guidance": "Not supported: 4.6 samples without classifier-free guidance.",
+      "source": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev ; https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy"
+    },
+    "negative": {
+      "supported": false,
+      "note": "Guidance-free: one transformer pass per step."
+    },
+    "speed": {
+      "class": "medium",
+      "note": "12 guidance-free steps on one ~9.6 GB int8 model; the magic prompt adds two Qwen3-VL generation passes.",
+      "measured_note": "Not yet benchmarked on this box."
+    },
+    "ui_help": {
+      "note": "Describe what you want in plain words; quote any text you want spelled out.",
+      "good_for": "in-image text, typography & posters"
+    }
+  },
+  "resolution": {
+    "min_w": 256,
+    "min_h": 256,
+    "max_w": 4096,
+    "max_h": 4096,
+    "step": 16
+  }
+}

@@ -3413,6 +3413,175 @@ public sealed class WorkflowGraphTests
     }
 
     [Fact]
+    public void Ideogram4_sends_its_own_schedule_alpha()
+    {
+        using JsonDocument gen = JsonDocument.Parse(BuildJson("ideogram4", Gen));
+        Assert.Equal(0.5, gen.RootElement.GetProperty("17").GetProperty("inputs").GetProperty("alpha").GetDouble());
+        using JsonDocument refine = JsonDocument.Parse(BuildJson("ideogram4-refine", Edit));
+        Assert.Equal(0.5, refine.RootElement.GetProperty("17").GetProperty("inputs").GetProperty("alpha").GetDouble());
+    }
+
+    /// <summary>
+    /// The official 4.6 text-to-image template: the magic-prompt LoRA reaches ONLY the rewriting pass (model strength 0,
+    /// CLIP strength 1), its caption is encoded by the bare encoder, and sampling is guidance-free on the 4.6 profile.
+    /// </summary>
+    [Fact]
+    public void Ideogram46_rewrites_with_the_magic_prompt_lora_and_encodes_the_caption_without_it()
+    {
+        using JsonDocument doc = JsonDocument.Parse(BuildJson("ideogram46", Gen));
+        JsonElement root = doc.RootElement;
+
+        JsonElement lora = root.GetProperty("4");
+        Assert.Equal("LoraLoader", lora.GetProperty("class_type").GetString());
+        JsonElement loraInputs = lora.GetProperty("inputs");
+        Assert.Equal(0.0, loraInputs.GetProperty("strength_model").GetDouble());
+        Assert.Equal(1.0, loraInputs.GetProperty("strength_clip").GetDouble());
+        Assert.Equal("2", loraInputs.GetProperty("clip")[0].GetString());
+        bool loraModelConsumed = root.EnumerateObject().Any(node => node.Value.GetProperty("inputs").EnumerateObject().Any(input =>
+            input.Value.ValueKind == JsonValueKind.Array && input.Value.GetArrayLength() == 2
+            && input.Value[0].ValueKind == JsonValueKind.String && input.Value[0].GetString() == "4" && input.Value[1].GetInt32() == 0));
+        Assert.False(loraModelConsumed, "The magic-prompt LoRA's model output must not reach the sampler.");
+
+        JsonElement magic = root.GetProperty("7");
+        Assert.Equal("Ideogram46MagicPrompt", magic.GetProperty("class_type").GetString());
+        JsonElement magicInputs = magic.GetProperty("inputs");
+        Assert.Equal("4", magicInputs.GetProperty("clip")[0].GetString());
+        Assert.Equal(1, magicInputs.GetProperty("clip")[1].GetInt32());
+        Assert.Equal("a cat", magicInputs.GetProperty("prompt").GetString());
+        Assert.Equal(1440, magicInputs.GetProperty("width").GetInt32());
+        Assert.Equal(1440, magicInputs.GetProperty("height").GetInt32());
+        Assert.Equal(8192, magicInputs.GetProperty("max_length").GetInt32());
+
+        JsonElement encode = root.GetProperty("9").GetProperty("inputs");
+        Assert.Equal("7", encode.GetProperty("text")[0].GetString());
+        Assert.Equal("2", encode.GetProperty("clip")[0].GetString());
+
+        Assert.Equal("BasicGuider", root.GetProperty("12").GetProperty("class_type").GetString());
+        Assert.Equal("1", root.GetProperty("12").GetProperty("inputs").GetProperty("model")[0].GetString());
+        JsonElement schedule = root.GetProperty("15").GetProperty("inputs");
+        Assert.Equal(12, schedule.GetProperty("steps").GetInt32());
+        Assert.Equal(1.25, schedule.GetProperty("mu").GetDouble());
+        Assert.Equal(2.25, schedule.GetProperty("std").GetDouble());
+        Assert.Equal(0.25, schedule.GetProperty("alpha").GetDouble());
+        Assert.Equal("EmptyFlux2LatentImage", root.GetProperty("17").GetProperty("class_type").GetString());
+        Assert.DoesNotContain("DualModelGuider", root.GetRawText());
+        Assert.DoesNotContain("CFGGuider", root.GetRawText());
+    }
+
+    [Fact]
+    public void Ideogram46_without_the_magic_prompt_encodes_the_prompt_as_written()
+    {
+        using JsonDocument doc = JsonDocument.Parse(BuildJson("ideogram46", Gen, new Dictionary<string, object?>
+        {
+            [WorkflowParamKeys.MagicPrompt] = false,
+        }));
+        JsonElement root = doc.RootElement;
+        Assert.Equal("a cat", root.GetProperty("9").GetProperty("inputs").GetProperty("text").GetString());
+        Assert.DoesNotContain("Ideogram46MagicPrompt", root.GetRawText());
+        Assert.DoesNotContain("LoraLoader", root.GetRawText());
+    }
+
+    /// <summary>
+    /// The picture being edited and every reference reach BOTH the magic prompt and ReferenceMultiLatent, in the same
+    /// order (0-based on one node, 1-based on the other); the zeroed first reference is the canvas; snapback restores
+    /// against the working source the model actually saw.
+    /// </summary>
+    [Fact]
+    public void Ideogram46_edit_wires_the_same_pictures_to_the_magic_prompt_and_the_reference_latents()
+    {
+        WorkflowInputs withRefs = new()
+        {
+            Positive = "put the jacket from image 2 on her",
+            SourceImageName = "src.png",
+            SourceWidth = 1216,
+            SourceHeight = 832,
+            References = [new ReferenceInput("jacket.png", ReferenceKind.Image), new ReferenceInput("scarf.png", ReferenceKind.Image)],
+        };
+        using JsonDocument doc = JsonDocument.Parse(BuildJson("ideogram46-edit", withRefs));
+        JsonElement root = doc.RootElement;
+
+        JsonElement working = root.GetProperty("56").GetProperty("inputs");
+        Assert.Equal("55", working.GetProperty("image")[0].GetString());
+        Assert.Equal(2.0, working.GetProperty("megapixels").GetDouble());
+        Assert.Equal(32, working.GetProperty("resolution_steps").GetInt32());
+
+        string LoadedFile(string scaleNodeId) =>
+            root.GetProperty(root.GetProperty(scaleNodeId).GetProperty("inputs").GetProperty("image")[0].RequireString())
+                .GetProperty("inputs").GetProperty("image").RequireString();
+
+        JsonElement refs = root.GetProperty("59");
+        Assert.Equal("ReferenceMultiLatent", refs.GetProperty("class_type").GetString());
+        JsonElement refInputs = refs.GetProperty("inputs");
+        Assert.Equal("keep resolution", refInputs.GetProperty("resolution").GetString());
+        Assert.Equal("3", refInputs.GetProperty("vae")[0].GetString());
+        Assert.Equal("9", refInputs.GetProperty("positive")[0].GetString());
+        Assert.Equal("56", refInputs.GetProperty("images.image0")[0].GetString());
+        Assert.Equal("jacket.png", LoadedFile(refInputs.GetProperty("images.image1")[0].RequireString()));
+        Assert.Equal("scarf.png", LoadedFile(refInputs.GetProperty("images.image2")[0].RequireString()));
+        Assert.False(refInputs.TryGetProperty("images.image3", out _));
+
+        JsonElement magic = root.GetProperty("7").GetProperty("inputs");
+        Assert.Equal("56", magic.GetProperty("images.image1")[0].GetString());
+        Assert.Equal(refInputs.GetProperty("images.image1")[0].GetString(), magic.GetProperty("images.image2")[0].GetString());
+        Assert.Equal(refInputs.GetProperty("images.image2")[0].GetString(), magic.GetProperty("images.image3")[0].GetString());
+        Assert.False(magic.TryGetProperty("width", out _));
+
+        JsonElement sampler = root.GetProperty("13").GetProperty("inputs");
+        Assert.Equal("59", sampler.GetProperty("latent_image")[0].GetString());
+        Assert.Equal(2, sampler.GetProperty("latent_image")[1].GetInt32());
+        JsonElement guider = root.GetProperty("12").GetProperty("inputs");
+        Assert.Equal("59", guider.GetProperty("conditioning")[0].GetString());
+        Assert.Equal(0, guider.GetProperty("conditioning")[1].GetInt32());
+        Assert.Equal("60", root.GetProperty("15").GetProperty("inputs").GetProperty("width")[0].GetString());
+        Assert.Equal("56", root.GetProperty("60").GetProperty("inputs").GetProperty("image")[0].GetString());
+
+        JsonElement snapback = root.GetProperty("61").GetProperty("inputs");
+        Assert.Equal("14", snapback.GetProperty("image")[0].GetString());
+        Assert.Equal("56", snapback.GetProperty("reference")[0].GetString());
+        Assert.Equal(15.0, snapback.GetProperty("change_threshold").GetDouble());
+        Assert.Equal("61", root.GetProperty("18").GetProperty("inputs").GetProperty("images")[0].GetString());
+        Assert.Equal(BudgetScale.Snap(1216, 832, 2.0, 32), EtaSize("ideogram46-edit", 1216, 832));
+    }
+
+    [Fact]
+    public void Ideogram46_edit_without_snapback_saves_the_decode()
+    {
+        using JsonDocument doc = JsonDocument.Parse(BuildJson("ideogram46-edit", Edit, new Dictionary<string, object?>
+        {
+            [WorkflowParamKeys.Snapback] = false,
+        }));
+        JsonElement root = doc.RootElement;
+        Assert.DoesNotContain("Ideogram46Snapback", root.GetRawText());
+        Assert.Equal("14", root.GetProperty("18").GetProperty("inputs").GetProperty("images")[0].GetString());
+    }
+
+    [Fact]
+    public void Ideogram46_edit_refuses_pictures_beyond_the_reference_token_budget()
+    {
+        WorkflowInputs fourRefs = new()
+        {
+            Positive = "combine them",
+            SourceImageName = "src.png",
+            SourceWidth = 4096,
+            SourceHeight = 4096,
+            EditMegapixels = 8.0,
+            References = [.. Enumerable.Range(0, 4).Select(i => new ReferenceInput($"ref{i}.png", ReferenceKind.Image))],
+        };
+        RenderValidationException error = Assert.Throws<RenderValidationException>(() => BuildJson("ideogram46-edit", fourRefs));
+        Assert.Contains("20480", error.Message);
+
+        WorkflowInputs tooMany = new()
+        {
+            Positive = "combine them",
+            SourceImageName = "src.png",
+            SourceWidth = 1216,
+            SourceHeight = 832,
+            References = [.. Enumerable.Range(0, 5).Select(i => new ReferenceInput($"ref{i}.png", ReferenceKind.Image))],
+        };
+        _ = Assert.Throws<RenderValidationException>(() => BuildJson("ideogram46-edit", tooMany));
+    }
+
+    [Fact]
     public void WanA14b_i2v_builds_a_two_expert_moe_video_graph()
     {
         string json = BuildJson("wan22-i2v-a14b", Edit);

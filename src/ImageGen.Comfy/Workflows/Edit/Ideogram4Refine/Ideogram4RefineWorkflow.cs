@@ -27,6 +27,7 @@ public sealed class Ideogram4RefineWorkflow : EditWorkflow<Ideogram4RefineParams
         new() { Key = WorkflowParamKeys.CfgOverride, Type = ParamType.Double, Min = 1, Max = 30, Label = "Late-step CFG" },
         new() { Key = WorkflowParamKeys.Mu, Type = ParamType.Double, Min = -10, Max = 10, Label = "Schedule shift (mu)" },
         new() { Key = WorkflowParamKeys.Std, Type = ParamType.Double, Min = 0.1, Max = 5, Label = "Schedule spread (std)" },
+        new() { Key = WorkflowParamKeys.Alpha, Type = ParamType.Double, Min = 0, Max = 2, Label = "Schedule resolution shift (alpha)" },
         new() { Key = WorkflowParamKeys.Sampler, Type = ParamType.String, Label = "Sampler" },
         new() { Key = WorkflowParamKeys.Denoise, Type = ParamType.Double, Min = ParamBounds.DenoiseMin, Max = ParamBounds.DenoiseMax, Step = 0.01,
                 Label = "Refine strength", Help = "How far Ideogram may redraw the source. Lower values preserve more; higher values follow the prompt more strongly." },
@@ -110,8 +111,9 @@ public sealed class Ideogram4RefineWorkflow : EditWorkflow<Ideogram4RefineParams
             Height = GetImageSize.HeightOut(Nodes.SourceSize),
             Mu = p.Mu,
             Std = p.Std,
+            Alpha = p.Alpha,
         };
-        g[Nodes.SplitSigmas] = new SplitSigmasDenoise { Sigmas = Ideogram4Scheduler.Out(Nodes.Sigmas), Denoise = p.Denoise };
+        g[Nodes.SplitSigmas] = new SplitSigmasDenoise { Sigmas = Ideogram4SchedulerFromSize.Out(Nodes.Sigmas), Denoise = p.Denoise };
         g[Nodes.SamplerSelect] = new KSamplerSelect { SamplerName = ComfyGraph.MapSampler(p.Sampler) };
         g[Nodes.Noise] = new RandomNoise { NoiseSeed = ComfyGraph.Seed(p.Seed) };
         g[Nodes.Sampler] = new SamplerCustomAdvanced

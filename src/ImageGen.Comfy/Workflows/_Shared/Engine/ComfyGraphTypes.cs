@@ -18,6 +18,7 @@ public static class Slot
     public sealed class UpscaleModel { private UpscaleModel() { } }
     public sealed class Mask { private Mask() { } }
     public sealed class Int { private Int() { } }
+    public sealed class String { private String() { } }
     public sealed class Sampler { private Sampler() { } }
     public sealed class Sigmas { private Sigmas() { } }
     public sealed class Guider { private Guider() { } }

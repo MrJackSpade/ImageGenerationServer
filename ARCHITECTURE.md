@@ -764,6 +764,15 @@ These are where the code contradicts the canon above. Fixed items are kept (stru
     `core-ideogram4-block-patch` adds the otherwise-missing residual hook; the node pack registers nothing when
     that capability marker is absent, so missing the core patch also keeps the workflow unavailable.
 
+12. **Ideogram 4.6 is a separate, guidance-free graph family.** `ideogram46` and `ideogram46-edit` load one
+    diffusion model and sample through `BasicGuider` with the 4.6 `Ideogram4Scheduler` profile (alpha 0.25 — the
+    scheduler's resolution shift, which the Ideogram 4 graphs set explicitly to 0.5). The Ideogram 4 correction is not
+    applied: its direction was fit to the Ideogram 4 conditional model. With the magic prompt on, the magic-prompt
+    LoRA is applied to the bare encoder only for the `Ideogram46MagicPrompt` rewriting pass; the caption it returns is
+    encoded without that LoRA. The edit graph hands the same ordered pictures (working source first) to the magic
+    prompt and to `ReferenceMultiLatent`, takes the canvas from its zeroed first reference, and finishes with
+    `Ideogram46Snapback` against that working source. These nodes are ComfyUI core from v0.48.0, the pinned release.
+
 ---
 
 ## 11. Invariants — the short list

@@ -19,6 +19,7 @@ using ImageGen.Comfy.Edit.FluxKontextEdit;
 using ImageGen.Comfy.Edit.FluxKontextPixelize;
 using ImageGen.Comfy.Edit.HunyuanVideo15I2V;
 using ImageGen.Comfy.Edit.Img2ImgRedraw;
+using ImageGen.Comfy.Edit.Ideogram46Edit;
 using ImageGen.Comfy.Edit.Ideogram4Refine;
 using ImageGen.Comfy.Edit.Krea2AnyPaint;
 using ImageGen.Comfy.Edit.Krea2Redraw;
@@ -68,6 +69,7 @@ using ImageGen.Comfy.Generation.HunyuanImage21;
 using ImageGen.Comfy.Generation.HunyuanVideo15T2V;
 using ImageGen.Comfy.Generation.HunyuanVideoT2V;
 using ImageGen.Comfy.Generation.Ideogram4;
+using ImageGen.Comfy.Generation.Ideogram46;
 using ImageGen.Comfy.Generation.Krea2;
 using ImageGen.Comfy.Generation.Krea2Refine;
 using ImageGen.Comfy.Generation.LtxV2T2V;
@@ -144,6 +146,7 @@ public static class WorkflowRegistration
         _ = services.AddSingleton<IWorkflow, Krea2Workflow>();          // Krea 2 RAW text-to-image (reuses txt2img topology)
         _ = services.AddSingleton<IWorkflow, Krea2RefineWorkflow>();    // Krea 2 base → Turbo polish (two-stage latent refiner)
         _ = services.AddSingleton<IWorkflow, Ideogram4Workflow>();      // Ideogram 4 text-to-image (custom dual-model guider graph)
+        _ = services.AddSingleton<IWorkflow, Ideogram46Workflow>();     // Ideogram 4.6 text-to-image: guidance-free single model, optional magic prompt
 
         // Edit (image + instruction)
         _ = services.AddSingleton<IWorkflow, QwenImageEditWorkflow>();
@@ -164,6 +167,7 @@ public static class WorkflowRegistration
         _ = services.AddSingleton<IWorkflow, Krea2AnyPaintOutpaintWorkflow>();  // same LoRA/nodes, canvas grown by per-side pads
         _ = services.AddSingleton<IWorkflow, Img2ImgRedrawWorkflow>();  // whole-image img2img redraw on any gen checkpoint (anima / photanima)
         _ = services.AddSingleton<IWorkflow, Ideogram4RefineWorkflow>(); // whole-image partial-denoise refine on Ideogram 4's native dual-model graph
+        _ = services.AddSingleton<IWorkflow, Ideogram46EditWorkflow>();  // Ideogram 4.6 instruction edit: reference latents + magic prompt + snapback
         _ = services.AddSingleton<IWorkflow, Krea2RedrawWorkflow>();    // whole-image partial-denoise polish on Krea 2 Turbo
         _ = services.AddSingleton<IWorkflow, UpscaleWorkflow>();        // feed-forward ESRGAN-family upscale (anime PLKSR / photo DAT2)
         _ = services.AddSingleton<IWorkflow, VaeRoundTripWorkflow>();   // API-oriented source -> VAE encode/decode diagnostic control

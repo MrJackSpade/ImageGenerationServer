@@ -9,6 +9,13 @@ namespace ImageGen.Comfy;
 /// identifiers, never display text.</summary>
 internal static class ComfyWidgets
 {
+    /// <summary><c>ReferenceMultiLatent</c>'s <c>resolution</c> dynamic-combo options.</summary>
+    internal static class ReferenceResolution
+    {
+        /// <summary>Encode each picture at the size it arrives.</summary>
+        public const string Keep = "keep resolution";
+    }
+
     /// <summary>The <c>upscale_method</c> combo shared by ImageScale/ImageScaleBy/LatentUpscale/FluxKontextImageScale.</summary>
     internal static class Upscale
     {
